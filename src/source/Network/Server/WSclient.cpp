@@ -1941,6 +1941,16 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
     }
     else if (Data->Result == 1)
     {
+        // Jewel bank (server chat command /banco): feed the bank window instead of the chat box.
+        if (CHARACTER_SCENE != SceneFlag
+            && (SEASON3B::CNewUIJewelBankWindow::ParseBalance(Text)
+                || (wcsncmp(Text, L"Use /depositar", 14) == 0
+                    && g_pNewUISystem->IsVisible(SEASON3B::INTERFACE_JEWEL_BANK))))
+        {
+            g_ConsoleDebug->Write(MCD_RECEIVE, L"0x0D [ReceiveNotice(%ls)]", Text);
+            return;
+        }
+
         if (CHARACTER_SCENE != SceneFlag)
         {
             g_pSystemLogBox->AddText(Text, SEASON3B::TYPE_SYSTEM_MESSAGE);

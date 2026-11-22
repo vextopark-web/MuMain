@@ -2,6 +2,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <algorithm>
 #include "SkillManager.h"
 #include "Character/CharacterManager.h"
 #include "World/MapInfra/MapManager.h"
@@ -128,6 +129,16 @@ void CSkillManager::GetSkillInformation_Damage(int iType, int* piDamage)
 float CSkillManager::GetSkillDistance(int Index, CHARACTER* c)
 {
     auto Distance = (float)(SkillAttribute[Index].Distance);
+
+    // CONTINENTE MU: universal PvP skill range of 6 cells (must match the server's PvpClassTools.EffectiveRange).
+    // Ranged classes (Wizard, Elf, Summoner) are capped at 6; melee-type classes are raised to at least 6.
+    if (Distance > 0.0f && SkillAttribute[Index].Damage > 0 && Hero != nullptr)
+    {
+        const CLASS_TYPE baseClass = gCharacterManager.GetBaseClass(Hero->Class);
+        const bool rangedClass = baseClass == CLASS_WIZARD || baseClass == CLASS_ELF || baseClass == CLASS_SUMMONER;
+        constexpr float UniversalSkillRange = 6.0f;
+        Distance = rangedClass ? (std::min)(Distance, UniversalSkillRange) : (std::max)(Distance, UniversalSkillRange);
+    }
 
     if (c != nullptr && c->Helper.Type == MODEL_DARK_HORSE_ITEM)
     {

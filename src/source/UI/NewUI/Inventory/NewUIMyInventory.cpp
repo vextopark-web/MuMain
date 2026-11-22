@@ -719,6 +719,12 @@ bool CNewUIMyInventory::Render()
 
 void CNewUIMyInventory::RenderSetOption()
 {
+    // Button look: dark translucent plate behind the label (the label itself is dimmed while inactive).
+    ::RenderColor(m_Pos.x + INVENTORY_WIDTH * 0.2f + 2.f, m_Pos.y + 21.f, INVENTORY_WIDTH * 0.3f - 4.f, 16.f, 0.6f, 1);
+    ::EndRenderColor();
+    EnableAlphaTest();
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
     g_pRenderText->SetFont(g_hFontBold);
     g_pRenderText->SetBgColor(0, 0, 0, 0);
     if (g_csItemOption.IsAncientSetEquipped())
@@ -742,6 +748,11 @@ void CNewUIMyInventory::RenderSetOption()
 
 void CNewUIMyInventory::RenderSocketOption()
 {
+    ::RenderColor(m_Pos.x + INVENTORY_WIDTH * 0.5f + 2.f, m_Pos.y + 21.f, INVENTORY_WIDTH * 0.3f - 4.f, 16.f, 0.6f, 1);
+    ::EndRenderColor();
+    EnableAlphaTest();
+    glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
     g_pRenderText->SetFont(g_hFontBold);
     g_pRenderText->SetBgColor(0, 0, 0, 0);
 

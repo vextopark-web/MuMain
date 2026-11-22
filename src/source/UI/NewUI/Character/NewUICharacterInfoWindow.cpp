@@ -1164,6 +1164,19 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderAttribute()
         mu_swprintf(strVitality, I18N::Game::MeleeDamageD, 50 + (wVitality / 10));
         g_pRenderText->RenderText(m_Pos.x + 20, m_Pos.y + iY, strVitality);
     }
+    else
+    {
+        // PvP ceiling (server rule: a hit is capped at 12% of the target's max life, 65% when not a strong blow).
+        // Shown for an opponent with the same life and strength; builds, pets and combos shift it a little.
+        const int pvpMaxLife = gCharacterManager.IsMasterLevel(Hero->Class) == true
+            ? static_cast<int>(Master_Level_Data.wMaxLife)
+            : static_cast<int>(CharacterAttribute->LifeMax);
+        iY += 13;
+        mu_swprintf(strVitality, L"Teto PvP: ~%d (normal ~%d)",
+            static_cast<int>(pvpMaxLife * 0.12f), static_cast<int>(pvpMaxLife * 0.12f * 0.65f));
+        g_pRenderText->SetTextColor(255, 200, 120, 255);
+        g_pRenderText->RenderText(m_Pos.x + 20, m_Pos.y + iY, strVitality);
+    }
 
     g_pRenderText->SetFont(g_hFontBold);
 

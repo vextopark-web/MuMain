@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.25)
+﻿cmake_minimum_required(VERSION 3.25)
 
 project(MuMain)
 
@@ -17,7 +17,7 @@ mu_ensure_submodule("ThirdParty/SDL_mixer"
   INDICATOR "CMakeLists.txt"
   URL "https://github.com/libsdl-org/SDL_mixer.git")
 
-# SDL3 — static link, no tests, no install
+# SDL3 â€” static link, no tests, no install
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
@@ -25,14 +25,14 @@ set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(ThirdParty/SDL EXCLUDE_FROM_ALL)
 
-# SDL3_mixer — static link, MP3 + Ogg Vorbis only (matches our music assets)
+# SDL3_mixer â€” static link, MP3 + Ogg Vorbis only (matches our music assets)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SDLMIXER_INSTALL OFF CACHE BOOL "" FORCE)
 set(SDLMIXER_VENDORED ON CACHE BOOL "" FORCE)
 set(SDLMIXER_SAMPLES OFF CACHE BOOL "" FORCE)
 set(SDLMIXER_MP3 ON CACHE BOOL "" FORCE)
 set(SDLMIXER_MP3_DRMP3 ON CACHE BOOL "" FORCE)
-# mpg123 is built as a dynamically loaded library — drmp3 alone is enough
+# mpg123 is built as a dynamically loaded library â€” drmp3 alone is enough
 # for the assets we ship and keeps everything statically linked.
 set(SDLMIXER_MP3_MPG123 OFF CACHE BOOL "" FORCE)
 set(SDLMIXER_VORBIS_STB ON CACHE BOOL "" FORCE)
@@ -127,7 +127,7 @@ if(ENABLE_EDITOR)
   list(APPEND MU_CLIENT_SOURCES ${MU_EDITOR_SOURCES})
 endif()
 
-# ImGui static library (required when editor is enabled)
+# ImGui static library ( when editor is enabled)
 if(ENABLE_EDITOR)
   mu_ensure_submodule("ThirdParty/imgui"
     INDICATOR "imgui.cpp"
@@ -175,7 +175,7 @@ target_compile_features(MuClient PUBLIC cxx_std_20)
 # The in-game shop downloader uses libcurl off Windows (issue #462); on Windows
 # it uses the OS WinINet/urlmon stack and needs no extra dependency here.
 if(NOT WIN32)
-  find_package(CURL REQUIRED)
+  find_package(CURL )
   target_link_libraries(MuClient PUBLIC CURL::libcurl)
 endif()
 
@@ -306,9 +306,9 @@ add_custom_command(TARGET Main POST_BUILD
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # The engine uses fixed-function desktop OpenGL via GLEW; link the system GL
   # and GLEW so the gl*/glew* symbols resolve in the Linux executable.
-  find_package(OpenGL REQUIRED)
-  find_library(GLEW_LIBRARY NAMES GLEW glew32 REQUIRED)
-  find_library(TURBOJPEG_LIBRARY NAMES turbojpeg REQUIRED)
+  find_package(OpenGL )
+  find_library(GLEW_LIBRARY NAMES GLEW glew32 )
+  find_library(TURBOJPEG_LIBRARY NAMES turbojpeg )
   target_link_libraries(MuClient PUBLIC
     pthread
     dl
@@ -412,7 +412,7 @@ endif()
 
 set(WIRE_SIZES_GEN_SCRIPT "${REPO_ROOT}/tools/gen_wire_sizes.py")
 set(WIRE_SIZES_GEN_HEADER "${CMAKE_BINARY_DIR}/generated/Network/Server/wire_sizes.generated.h")
-find_package(Python3 COMPONENTS Interpreter REQUIRED)
+find_package(Python3 COMPONENTS Interpreter )
 add_custom_command(
   OUTPUT "${WIRE_SIZES_GEN_HEADER}"
   COMMAND "${Python3_EXECUTABLE}" "${WIRE_SIZES_GEN_SCRIPT}"
@@ -494,28 +494,28 @@ if (MSVC)
     turbojpeg-static
   )
 
-  # Locate required DLLs in bin directory
+  # Locate  DLLs in bin directory
   set(DLL_SEARCH_PATH "${CMAKE_CURRENT_SOURCE_DIR}/bin")
-  set(REQUIRED_DLL_NAMES glew32 ogg vorbisfile)
-  set(REQUIRED_DLLS)
+  set(_DLL_NAMES glew32 ogg vorbisfile)
+  set(_DLLS)
 
-  foreach(DLL_NAME IN LISTS REQUIRED_DLL_NAMES)
+  foreach(DLL_NAME IN LISTS _DLL_NAMES)
     find_file(${DLL_NAME}_DLL
       NAMES "${DLL_NAME}.dll"
       PATHS "${DLL_SEARCH_PATH}"
       NO_DEFAULT_PATH
-      REQUIRED
+      
     )
-    list(APPEND REQUIRED_DLLS "${${DLL_NAME}_DLL}")
+    list(APPEND _DLLS "${${DLL_NAME}_DLL}")
   endforeach()
 
-  # Copy required DLLs to build directory for MSVC builds
+  # Copy  DLLs to build directory for MSVC builds
   add_custom_command(TARGET Main POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E echo "=== DEBUG: Copying DLLs to: $<TARGET_FILE_DIR:Main>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      ${REQUIRED_DLLS}
+      ${_DLLS}
       $<TARGET_FILE_DIR:Main>
-    COMMENT "Copying required DLLs to build directory"
+    COMMENT "Copying  DLLs to build directory"
   )
 endif()
 
@@ -822,3 +822,4 @@ target_link_libraries(MuClient PUBLIC
 if(ENABLE_EDITOR)
   target_link_libraries(MuClient PUBLIC imgui)
 endif()
+

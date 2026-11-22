@@ -1,0 +1,249 @@
+﻿
+========== CharMakeWin ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:2: // File: CharMakeWin.cpp
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:6: #include "CharMakeWin.h"
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:140: CCharMakeWin::CCharMakeWin()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:144: CCharMakeWin::~CCharMakeWin()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:148: void CCharMakeWin::Create()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:192: void CCharMakeWin::PreRelease()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:199: void CCharMakeWin::SetPosition(int nXCoord, int nYCoord)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:239: void CCharMakeWin::Show(bool bShow)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:278: bool CCharMakeWin::CursorInWin(int nArea)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:292: void CCharMakeWin::UpdateDisplay()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:320: void CCharMakeWin::UpdateWhileActive(double dDeltaTick)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:363: void CCharMakeWin::RequestCreateCharacter()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:390: void CCharMakeWin::RenderControls()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:462: void CCharMakeWin::SelectCreateCharacter()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:470: void CCharMakeWin::UpdateCreateCharacter()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:476: void CCharMakeWin::RenderCreateCharacter()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:2: // File: CharMakeWin.h
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:5: #if !defined(AFX_CHARMAKEWIN_H__7740CE2F_2BE7_4705_91DD_CCF55256B1D3__INCLUDED_)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:6: #define AFX_CHARMAKEWIN_H__7740CE2F_2BE7_4705_91DD_CCF55256B1D3__INCLUDED_
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:21: class CCharMakeWin : public CWin
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:34: CCharMakeWin();
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:35: virtual ~CCharMakeWin();
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:54: #endif // !defined(AFX_CHARMAKEWIN_H__7740CE2F_2BE7_4705_91DD_CCF55256B1D3__INCLUDED_)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharSelMainWin.cpp:193: rUIMng.ShowWin(&rUIMng.m_CharMakeWin);
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharSelMainWin.cpp:212: uiManager.ShowWin(&uiManager.m_CharMakeWin);
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:193: if (!(rUIMng.m_MsgWin.IsShow() || rUIMng.m_CharMakeWin.IsShow()
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:267: m_CharMakeWin.Create();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:268: m_WinList.AddHead(&m_CharMakeWin);
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:270: m_CharMakeWin.SetPosition((rInput.GetScreenWidth() - 454) / 2,
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:655: && !m_CharMakeWin.IsShow())
+
+========== RequestCreateCharacter ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:342: RequestCreateCharacter();
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:351: RequestCreateCharacter();
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:363: void CCharMakeWin::RequestCreateCharacter()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:384: //SendRequestCreateCharacter(InputText[0], CharacterView.Class, CharacterView.Skin);
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:47: void RequestCreateCharacter();
+
+========== SendCreateCharacter ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:383: SocketClient->ToGameServer()->SendCreateCharacter(InputText[0], classByte);
+C:\Users\Micro\Desktop\MuMain\src\source\Dotnet\PacketBindings_ClientToServer.h:293: typedef void(CORECLR_DELEGATE_CALLTYPE* SendCreateCharacter)(int32_t, const wchar_t* , CharacterClassNumber );
+C:\Users\Micro\Desktop\MuMain\src\source\Dotnet\PacketBindings_ClientToServer.h:294: inline SendCreateCharacter dotnet_SendCreateCharacter = reinterpret_cast<SendCreateCharacter>(symLoad(munique_client_library_handle, "SendCreateCharacter"));
+C:\Users\Micro\Desktop\MuMain\src\source\Dotnet\PacketFunctions_ClientToServer.cpp:471: void PacketFunctions_ClientToServer::SendCreateCharacter(const wchar_t* name, CharacterClassNumber class_)
+C:\Users\Micro\Desktop\MuMain\src\source\Dotnet\PacketFunctions_ClientToServer.cpp:473: dotnet_SendCreateCharacter(this->GetHandle(), name, class_);
+C:\Users\Micro\Desktop\MuMain\src\source\Dotnet\PacketFunctions_ClientToServer.h:1026: void SendCreateCharacter(const wchar_t* name, CharacterClassNumber class_);
+
+========== RenderCreateCharacter ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:392: RenderCreateCharacter();
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:476: void CCharMakeWin::RenderCreateCharacter()
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.h:51: void RenderCreateCharacter();
+
+========== RenderCursor ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:4018: void RenderCursor()
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.h:79: void RenderCursor();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoadingScene.cpp:109: RenderCursor();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\MainScene.cpp:606: RenderCursor();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.cpp:323: RenderCursor();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneManager.cpp:1228: RenderCursor();
+
+========== GiveFocus ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:265: g_pSingleTextInputBox->GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\GameShop\MsgBoxIGSSendGift.cpp:80: m_IDInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\GameShop\MsgBoxIGSSendGift.cpp:278: m_MessageInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\GameShop\MsgBoxIGSSendGift.cpp:282: m_IDInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\GameShop\MsgBoxIGSSendGift.cpp:286: m_IDInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\NewUIGuildMakeWindow.cpp:293: m_EditBox->GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:335: g_pSingleTextInputBox->GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3141: void CUITextInputBox::GiveFocus(BOOL SelectText)
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3163: // Symmetric counterpart to GiveFocus(): drops keyboard focus from the focused
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3164: // portable text field without hiding or destroying it. GiveFocus() sets both
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3305: GiveFocus(FALSE);
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3557: GetTabTarget()->GiveFocus(TRUE);
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3908: m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3943: m_BuddyInputBox.GiveFocus(TRUE);
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3945: m_TextInputBox.GiveFocus(TRUE);
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:3966: m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:4091: m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:4108: m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.h:845: virtual void GiveFocus(BOOL bSel = FALSE);
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.h:885: // GiveFocus()); the field stays visible. Defined in the .cpp.
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIPopup.cpp:512: g_pSingleTextInputBox->GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:1584: m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:1710: //		m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:2696: m_MailtoInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:2743: m_TitleInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:2750: m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:2830: m_MailtoInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:2833: m_TitleInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:2837: m_TextInputBox.GiveFocus();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:2896: m_MailtoInputBox.GiveFocus();
+
+========== g_iChatInputType ==========
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:93: int g_iChatInputType = 1;
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:618: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:1664: g_iChatInputType = 1;
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:1693: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:1986: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:2005: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:135: extern int g_iChatInputType;
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:229: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:259: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:270: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:365: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:453: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:455: else if (g_iChatInputType == 0)
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Input\ImeInput.cpp:10: extern int g_iChatInputType;
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Input\ImeInput.cpp:45: if (g_iChatInputType == 1) return;
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Input\ImeInput.cpp:62: if (g_iChatInputType == 1) return false;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:66: extern int g_iChatInputType;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:254: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:269: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:273: else if (g_iChatInputType == 0)
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:3458: if (g_iChatInputType == 0)
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInventory.cpp:60: extern int g_iChatInputType;
+C:\Users\Micro\Desktop\MuMain\src\source\GameLogic\Events\CSChaosCastle.cpp:27: extern int g_iChatInputType;
+C:\Users\Micro\Desktop\MuMain\src\source\GameLogic\Events\NewChaosCastleSystem.cpp:21: extern int g_iChatInputType;
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:21: extern int				g_iChatInputType;
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:252: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:271: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:276: else if (g_iChatInputType == 0)
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:292: if (g_iChatInputType == 1)
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:303: if (g_iChatInputType == 1)
+
+========== InputEnable ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Camera\DefaultCamera.cpp:803: if (!g_pUIManager->IsInputEnable())
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:256: InputEnable = true;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:167: bool GuildInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:168: bool TabInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:169: bool GoldInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:170: bool InputEnable = true;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:1890: InputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:1891: GoldInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.cpp:3455: if (g_pUIManager->IsInputEnable())
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.h:14: extern bool InputEnable;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.h:15: extern bool TabInputEnable;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.h:16: extern bool GuildInputEnable;
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzInterface.h:17: extern bool GoldInputEnable;
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildInfo.cpp:38: InputEnable = FALSE;
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildInfo.cpp:267: InputEnable = FALSE;
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:459: GuildInputEnable = TRUE;
+C:\Users\Micro\Desktop\MuMain\src\source\Guild\UIGuildMaster.cpp:678: GuildInputEnable = FALSE;
+C:\Users\Micro\Desktop\MuMain\src\source\Network\Server\WSclient.cpp:1916: GuildInputEnable = true;
+C:\Users\Micro\Desktop\MuMain\src\source\Network\Server\WSclient.cpp:1917: InputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Network\Server\WSclient.cpp:9986: InputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Network\Server\WSclient.cpp:9987: GoldInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:118: GuildInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:119: TabInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:120: GoldInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:121: InputEnable = true;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoginScene.cpp:126: InputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoginScene.cpp:289: GuildInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoginScene.cpp:290: TabInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoginScene.cpp:291: GoldInputEnable = false;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoginScene.cpp:292: InputEnable = true;
+
+========== ShowCursor ==========
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:605: ShowCursor(false);
+C:\Users\Micro\Desktop\MuMain\src\source\App\Platform\Windows\Winmain.cpp:1694: ShowCursor(FALSE);
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Platform\WinUser.cpp:199: // one active, so SDL_ShowCursor() alone would show nothing.
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Platform\WinUser.cpp:201: SDL_ShowCursor();
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Platform\WinUser.cpp:211: int ShowCursor(BOOL bShow)
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Platform\WinUser.h:108: // ShowCursor keeps Win32 display-counter semantics (visible iff counter >= 0)
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Platform\WinUser.h:111: int  ShowCursor(BOOL bShow);
+
+========== CreateCharacterScene ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:85: void CreateCharacterScene()
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:104: CUIMng::Instance().CreateCharacterScene();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:159: CreateCharacterScene();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.h:8: void CreateCharacterScene();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:238: void CUIMng::CreateCharacterScene()
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:335: // CreateCharacterScene() ends with an explicit ShowWin(&m_CharSelMainWin)
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:339: CreateCharacterScene();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.h:68: void CreateCharacterScene();
+
+========== WD_74NEW_CHARACTER_SCENE ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzObject.cpp:3321: || gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzObject.cpp:3390: else if ((gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE) && (o->Type == 129 || o->Type == 98))
+C:\Users\Micro\Desktop\MuMain\src\source\Engine\Object\ZzzObject.cpp:3440: else if ((gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE) && (o->Type == 129 || o->Type == 98));
+C:\Users\Micro\Desktop\MuMain\src\source\GameLogic\Skills\SummonSystem.cpp:299: gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Terrain\ZzzLodTerrain.cpp:1623: || gMapManager.WorldActive == WD_73NEW_LOGIN_SCENE || gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:93: gMapManager.WorldActive = WD_74NEW_CHARACTER_SCENE;
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneManager.cpp:387: else if (world == WD_73NEW_LOGIN_SCENE || world == WD_74NEW_CHARACTER_SCENE)
+C:\Users\Micro\Desktop\MuMain\src\source\World\GameMaps\GMEmpireGuardian4.cpp:1019: if (gMapManager.WorldActive == WD_73NEW_LOGIN_SCENE || gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE)
+C:\Users\Micro\Desktop\MuMain\src\source\World\GameMaps\GMNewTown.cpp:42: return (gMapManager.WorldActive == WD_51HOME_6TH_CHAR || gMapManager.WorldActive == WD_73NEW_LOGIN_SCENE || gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE );
+C:\Users\Micro\Desktop\MuMain\src\source\World\GameMaps\GMNewTown.cpp:46: return (gMapManager.WorldActive == WD_73NEW_LOGIN_SCENE || gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE);
+C:\Users\Micro\Desktop\MuMain\src\source\World\GameMaps\GMNewTown.cpp:172: gMapManager.WorldActive == WD_74NEW_CHARACTER_SCENE
+C:\Users\Micro\Desktop\MuMain\src\source\World\MapInfra\MapManager.cpp:865: case WD_74NEW_CHARACTER_SCENE:
+C:\Users\Micro\Desktop\MuMain\src\source\World\MapInfra\MapManager.cpp:1413: if (this->WorldActive == WD_73NEW_LOGIN_SCENE || this->WorldActive == WD_74NEW_CHARACTER_SCENE)
+C:\Users\Micro\Desktop\MuMain\src\source\World\MapInfra\MapManager.cpp:1651: if (this->WorldActive == WD_72EMPIREGUARDIAN4 || this->WorldActive == WD_73NEW_LOGIN_SCENE || this->WorldActive == WD_74NEW_CHARACTER_SCENE)
+C:\Users\Micro\Desktop\MuMain\src\source\World\MapInfra\MapManager.h:64: WD_74NEW_CHARACTER_SCENE = 74,
+
+========== REQUEST_CREATE_CHARACTER ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:382: CurrentProtocolState = REQUEST_CREATE_CHARACTER;
+C:\Users\Micro\Desktop\MuMain\src\source\Network\Server\WSclient.h:51: #define	REQUEST_CREATE_CHARACTER		        52
+
+========== RESPONSE_CREATE_CHARACTER ==========
+
+========== MESSAGE_WAIT ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Character\CharMakeWin.cpp:386: rUIMng.PopUpMsgWin(MESSAGE_WAIT);
+C:\Users\Micro\Desktop\MuMain\src\source\Core\Globals\_enum.h:224: MESSAGE_WAIT = 93,
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Windows\MsgWin.cpp:311: case MESSAGE_WAIT:
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Windows\MsgWin.cpp:490: PopUp(MESSAGE_WAIT);
+
+========== BeginBitmap ==========
+C:\Users\Micro\Desktop\MuMain\src\source\GameLogic\Items\PersonalShopTitleImp.cpp:326: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\GameShop\NewUIInGameShop.cpp:316: // BEFORE BeginBitmap() is called again (unlike CNewUI3DCamera::Render(), where it runs after) — a
+C:\Users\Micro\Desktop\MuMain\src\source\GameShop\NewUIInGameShop.cpp:317: // genuine save/restore of whatever context was active at entry, not a BeginBitmap()-delegated
+C:\Users\Micro\Desktop\MuMain\src\source\GameShop\NewUIInGameShop.cpp:382: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Core\GlobalUBO.cpp:171: // Without this, BeginSprite/EndSprite (view push/pop) and BeginBitmap/EndBitmap (proj+view
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Models\ZzzBMD.cpp:1210: // GlobalUBO is the CPU source of truth for MVP (fed by BeginOpengl()/BeginBitmap() per DXP-07a/b);
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Textures\ZzzOpenglUtil.cpp:617: // for BeginOpengl/BeginBitmap, deleted the same way (unconditionally, not profile-guarded).
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Textures\ZzzOpenglUtil.cpp:716: IR::Flush(); // GLP-19 -- viewport + perspective change below; see BeginBitmap()
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Textures\ZzzOpenglUtil.cpp:1267: void BeginBitmap()
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Textures\ZzzOpenglUtil.cpp:1286: // isn't simply "BeginBitmap should set a default and doesn't" -- something later in the 2D
+C:\Users\Micro\Desktop\MuMain\src\source\Render\Textures\ZzzOpenglUtil.h:150: void BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:364: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:423: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoadingScene.cpp:93: ::BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoadingScene.cpp:108: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoginScene.cpp:430: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\MainScene.cpp:583: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\MainScene.cpp:596: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\MainScene.cpp:604: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneManager.cpp:437: * Draws a bar chart of recent frame times inside BeginBitmap's 2D ortho projection.
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneManager.cpp:519: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneManager.cpp:663: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneManager.cpp:782: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneManager.cpp:1227: BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIControls.cpp:2827: // BeginBitmap() didn't survive that gauntlet (confirmed: had zero effect on the
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIMng.cpp:143: ::BeginBitmap();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:1775: // without a BeginBitmap()-delegated or EndBitmap()-preceded restore, hence its own pre-panel
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:1850: // EndBitmap()/BeginBitmap() bracket of its own (unlike every other DXP-07d panel), so its
+C:\Users\Micro\Desktop\MuMain\src\source\UI\Legacy\UIWindows.cpp:1875: // panel and for BeginOpengl/BeginBitmap in Category 3).
+C:\Users\Micro\Desktop\MuMain\src\source\UI\NewUI\Dialogs\ReconnectDialog.cpp:5: #include "Render/Textures/ZzzOpenglUtil.h"   // RenderColor, BeginBitmap/EndBitmap, Mouse*
+
+========== RenderInfomation ==========
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\CharacterScene.cpp:365: RenderInfomation();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\LoginScene.cpp:469: RenderInfomation();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\MainScene.cpp:597: RenderInfomation();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.cpp:207: // DXP-07d increment 1's shadow-compare diagnostic validated RenderInfomation3D()'s proj/view closed
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.cpp:209: // FFP matrix-stack calls it was validating (see RenderInfomation3D()'s own comments below).
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.cpp:213: void RenderInfomation3D()
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.cpp:315: void RenderInfomation()
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.cpp:326: RenderInfomation3D();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.h:116: void RenderInfomation3D();
+C:\Users\Micro\Desktop\MuMain\src\source\Scenes\SceneCommon.h:117: void RenderInfomation();
+C:\Users\Micro\Desktop\MuMain\src\source\UI\NewUI\NewUI3DRenderMng.cpp:140: // matrix-stack calls). Same closed-form shape as increment 1 (RenderInfomation3D) — plain

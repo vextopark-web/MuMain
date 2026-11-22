@@ -61,6 +61,7 @@
 #include "UI/NewUI/HUD/NewUIMasterLevel.h"
 #include "UI/NewUI/Events/NewUIGoldBowmanWindow.h"
 #include "UI/NewUI/Events/NewUIGoldBowmanLena.h"
+#include "UI/NewUI/Events/NewUIJewelBankWindow.h"
 #include "UI/NewUI/Events/NewUIRegistrationLuckyCoin.h"
 #include "UI/NewUI/Events/NewUIExchangeLuckyCoin.h"
 #include "UI/NewUI/Combat/NewUIDuelWatchWindow.h"
@@ -206,6 +207,7 @@ namespace SEASON3B
         CNewUIMasterLevel* m_pNewMaster_Level_Interface;
         CNewUIGoldBowmanWindow* m_pNewGoldBowman;
         CNewUIGoldBowmanLena* m_pNewGoldBowmanLena;
+        CNewUIJewelBankWindow* m_pNewJewelBank;
         CNewUIRegistrationLuckyCoin* m_pNewLuckyCoinRegistration;
         CNewUIExchangeLuckyCoin* m_pNewExchangeLuckyCoinWindow;
         CNewUIDuelWatchWindow* m_pNewDuelWatchWindow;

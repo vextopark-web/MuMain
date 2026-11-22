@@ -16,6 +16,8 @@
 #include "Scenes/SceneCore.h"
 #include "UI/Legacy/UIControls.h"
 #include "I18N/All.h"
+#include "Render/Core/GlobalUBO.h"
+#include "Render/Core/ImmediateRenderer.h"
 
 #include "App/Platform/Windows/Local.h"
 #include "CharacterManager.h"
@@ -23,6 +25,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <cwchar>
 #include <iterator>
 #include <string>
@@ -478,6 +481,17 @@ void CCharMakeWin::RenderCreateCharacter()
     OBJECT* o = &CharacterView.Object;
     vec3_t Position, Angle;
 
+    float previousProjection[16];
+    float previousView[16];
+    float previousModel[16];
+    GlobalUBO& globalUbo = GlobalUBO::Instance();
+    std::memcpy(previousProjection, globalUbo.GetProj(), sizeof(previousProjection));
+    std::memcpy(previousView, globalUbo.GetView(), sizeof(previousView));
+    std::memcpy(previousModel, globalUbo.GetModel(), sizeof(previousModel));
+
+    const CameraState previousCamera = g_Camera;
+    const bool previousDepthTestEnabled = DepthTestEnable;
+
     Vector(1.0f, 1.0f, 1.0f, o->Light);
     Vector(10, -500.f, 48.f, Position);
     Vector(-90.f, 0.f, 0.f, Angle);
@@ -492,14 +506,32 @@ void CCharMakeWin::RenderCreateCharacter()
 
     o->Scale = params.scale;
 
+    const float originalPositionX = o->Position[0];
+    const float originalPositionZ = o->Position[2];
     if (params.positionOffsetX != 0.0f)
-        CharacterView.Object.Position[0] += params.positionOffsetX;
+        o->Position[0] = originalPositionX + params.positionOffsetX;
     if (params.positionOffsetZ != 0.0f)
-        CharacterView.Object.Position[2] += params.positionOffsetZ;
+        o->Position[2] = originalPositionZ + params.positionOffsetZ;
 
     RenderCharacter(&CharacterView, o);
 
+    o->Position[0] = originalPositionX;
+    o->Position[2] = originalPositionZ;
+
+    // Finish the character preview under its sub-viewport before switching back to UI state.
+    IR::Flush();
     glViewport2(0, 0, WindowWidth, WindowHeight);
+
+    globalUbo.SetProj(previousProjection);
+    globalUbo.SetView(previousView);
+    globalUbo.SetModel(previousModel);
+    g_Camera = previousCamera;
+
+    // Restore through the renderer wrappers so the cache and GL_DEPTH_TEST stay synchronized.
+    if (previousDepthTestEnabled)
+        EnableDepthTest();
+    else
+        DisableDepthTest();
 
     EndOpengl();
 }
