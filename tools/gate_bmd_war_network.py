@@ -54,10 +54,10 @@ def write_table(path: Path, entries) -> None:
 def read_server_table(path: Path):
     text = path.read_text(encoding="utf-8")
     portals = []
-    pattern = re.compile(r"new\((\d+), (\d+), new\((\d+), (\d+), (\d+), (\d+)\), (\d+), new\((\d+), (\d+), (\d+), (\d+)\)\)")
+    pattern = re.compile(r"new\((\d+), (\d+), new\((\d+), (\d+), (\d+), (\d+)\), (\d+), new\((\d+), (\d+), (\d+), (\d+)\), (\d+)\)")
     for m in pattern.finditer(text):
-        n, from_map, ex1, ey1, ex2, ey2, to_map, ax1, ay1, ax2, ay2 = map(int, m.groups())
-        portals.append(dict(number=n, from_map=from_map, entrance=(ex1, ey1, ex2, ey2), to_map=to_map, arrival=(ax1, ay1, ax2, ay2)))
+        n, from_map, ex1, ey1, ex2, ey2, to_map, ax1, ay1, ax2, ay2, level = map(int, m.groups())
+        portals.append(dict(number=n, from_map=from_map, entrance=(ex1, ey1, ex2, ey2), to_map=to_map, arrival=(ax1, ay1, ax2, ay2), level=level))
     closed_match = re.search(r"ClosedEnterGateNumbers\s*=\s*\[([^\]]*)\]", text)
     closed = [int(x) for x in re.findall(r"\d+", closed_match.group(1))] if closed_match else []
     first_match = re.search(r"FirstNewEnterGateNumber\s*=\s*(\d+)", text)
@@ -89,9 +89,9 @@ def main() -> int:
         if arrival_index is None:
             sys.exit(f"portal {i}: no arrival entry on map {p['to_map']} with rectangle {p['arrival']} in {args.gate_bmd}")
         new = dict(flag=1, map=p["from_map"], x1=p["entrance"][0], y1=p["entrance"][1], x2=p["entrance"][2], y2=p["entrance"][3],
-                   target=arrival_index, angle=0, level=0, max=400)
+                   target=arrival_index, angle=0, level=p["level"], max=400)
         old = table[i]
-        if old != new and (old["flag"] != 0 or old["map"] != 0 or old["x1"] or old["y1"] or old["x2"] or old["y2"]):
+        # an entry we wrote before (flag 1, same map and rectangle) may be updated, e.g. a new level\r\n        ours = old["flag"] == 1 and old["map"] == new["map"] and (old["x1"], old["y1"], old["x2"], old["y2"]) == (new["x1"], new["y1"], new["x2"], new["y2"])\r\n        if old != new and not ours and (old["flag"] != 0 or old["map"] != 0 or old["x1"] or old["y1"] or old["x2"] or old["y2"]):
             sys.exit(f"entry {i} of {args.gate_bmd} is already used by something else: {old}")
         wanted[i] = new
 
