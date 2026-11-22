@@ -91,7 +91,9 @@ def main() -> int:
         new = dict(flag=1, map=p["from_map"], x1=p["entrance"][0], y1=p["entrance"][1], x2=p["entrance"][2], y2=p["entrance"][3],
                    target=arrival_index, angle=0, level=p["level"], max=400)
         old = table[i]
-        # an entry we wrote before (flag 1, same map and rectangle) may be updated, e.g. a new level\r\n        ours = old["flag"] == 1 and old["map"] == new["map"] and (old["x1"], old["y1"], old["x2"], old["y2"]) == (new["x1"], new["y1"], new["x2"], new["y2"])\r\n        if old != new and not ours and (old["flag"] != 0 or old["map"] != 0 or old["x1"] or old["y1"] or old["x2"] or old["y2"]):
+        # an entry we wrote before (flag 1, same map and rectangle) may be updated, e.g. a new level
+        ours = old["flag"] == 1 and old["map"] == new["map"] and (old["x1"], old["y1"], old["x2"], old["y2"]) == (new["x1"], new["y1"], new["x2"], new["y2"])
+        if old != new and not ours and (old["flag"] != 0 or old["map"] != 0 or old["x1"] or old["y1"] or old["x2"] or old["y2"]):
             sys.exit(f"entry {i} of {args.gate_bmd} is already used by something else: {old}")
         wanted[i] = new
 
