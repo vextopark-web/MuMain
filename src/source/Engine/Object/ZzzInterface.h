@@ -93,6 +93,10 @@ void RenderTimes();
 void RenderPartyHP();
 
 void SendMove(CHARACTER* c, OBJECT* o);
+
+// The hero walks with the keys W, A, S and D (relative to the camera), besides the mouse. While it is on, the keys A, S, D and W do not open the windows and do not use the
+// potion of the slot W (those windows stay on their buttons); the keys of the other potion slots (Q, E, R) are not touched.
+extern bool g_bWasdMovement;
 void SetCharacterPos(CHARACTER* c, BYTE posX, BYTE posY, vec3_t position);
 
 bool CheckAttack();

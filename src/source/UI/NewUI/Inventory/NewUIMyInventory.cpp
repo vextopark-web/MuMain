@@ -605,7 +605,7 @@ bool CNewUIMyInventory::UpdateKeyEvent()
         }
     }
 
-    if (CanOpenMyShopInterface() == true && IsPress('S'))
+    if (!g_bWasdMovement && CanOpenMyShopInterface() == true && IsPress('S'))
     {
         if (m_bMyShopOpen)
         {
@@ -643,7 +643,7 @@ bool CNewUIMyInventory::UpdateKeyEvent()
         {
             iHotKey = HOTKEY_Q;
         }
-        else if (IsPress('W'))
+        else if (!g_bWasdMovement && IsPress('W'))
         {
             iHotKey = HOTKEY_W;
         }

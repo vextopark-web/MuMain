@@ -951,7 +951,7 @@ bool SEASON3B::CNewUIItemHotKey::UpdateKeyEvent()
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_Q);
     }
-    else if (SEASON3B::IsPress('W') == true)
+    else if (!g_bWasdMovement && SEASON3B::IsPress('W') == true)
     {
         iIndex = GetHotKeyItemIndex(HOTKEY_W);
     }

@@ -1318,6 +1318,13 @@ void Action(CHARACTER* c, OBJECT* o, bool Now)
         auto iSkill = static_cast<ActionSkillType>((g_MovementSkill.m_bMagic) ? (CharacterAttribute->Skill[g_MovementSkill.m_iSkill]) : g_MovementSkill.m_iSkill);
 
         float Distance = gSkillManager.GetSkillDistance(iSkill, c);
+        const bool moveCast = GameLogic::Combat::ShouldMoveWhileCasting(c, iSkill);
+        PATH_t savedPath;
+        if (moveCast)
+        {
+            savedPath = c->Path;
+        }
+
         switch (iSkill)
         {
         case AT_SKILL_IMPALE:
@@ -1496,6 +1503,17 @@ void Action(CHARACTER* c, OBJECT* o, bool Now)
             }
         }
         break;
+        }
+
+        // A cast which happened stopped the hero and put an attack animation on it: it gets its path back, the server is told and the movement loop keeps the animation.
+        // One which did not happen (out of range, no target) left the hero as it was.
+        if (moveCast && !c->Movement && Engine::Object::IsAttackAction(o->CurrentAction))
+        {
+            c->Path = savedPath;
+            c->Movement = true;
+            c->MovementType = MOVEMENT_MOVE;
+            SendMove(c, o);
+            GameLogic::Combat::g_bMoveCastActive = true;
         }
     }
     break;
@@ -2863,6 +2881,79 @@ namespace
     }
 }
 
+bool g_bWasdMovement = true;
+
+// Walking with the keys W, A, S and D: the keys give a direction on the screen, the terrain point under a cursor put that far from the hero on the screen is the target
+// (the same picking the mouse uses, so the directions follow the camera, whatever its angle), and the path and the packet to the server are the ones of a click.
+static void HandleWasdMovement(CHARACTER* c, OBJECT* o)
+{
+    if (!g_bWasdMovement || c->Dead != 0 || !c->Object.Live)
+    {
+        return;
+    }
+
+    if (g_pNewUISystem->IsVisible(SEASON3B::INTERFACE_CHATINPUTBOX) || g_pChatInputBox->HaveFocus())
+    {
+        return; // typing
+    }
+
+    int dx = 0;
+    int dy = 0;
+    if (Core::Input::IsKeyDown('W')) dy -= 1;
+    if (Core::Input::IsKeyDown('S')) dy += 1;
+    if (Core::Input::IsKeyDown('A')) dx -= 1;
+    if (Core::Input::IsKeyDown('D')) dx += 1;
+    if (dx == 0 && dy == 0)
+    {
+        return;
+    }
+
+    // Like the mouse: a new path only when the hero is not walking or is about to reach the next cell of the old one.
+    const int xPos = (int)(0.01f * o->Position[0]);
+    const int yPos = (int)(0.01f * o->Position[1]);
+    if (c->Movement && !(abs((c->PositionX) - xPos) < 2 && abs((c->PositionY) - yPos) < 2))
+    {
+        return;
+    }
+
+    if (g_isCharacterBuff(o, eDeBuff_Harden) || g_isCharacterBuff(o, eDeBuff_CursedTempleRestraint) || g_isCharacterBuff(o, eDeBuff_Stun) || g_isCharacterBuff(o, eDeBuff_Sleep))
+    {
+        return;
+    }
+
+    constexpr int StepOnScreen = 70;
+    const int heroX = GetScreenWidth() / 2;
+    const int heroY = 180;
+    const int savedX = MouseX;
+    const int savedY = MouseY;
+    MouseX = heroX + dx * StepOnScreen;
+    MouseY = heroY + dy * StepOnScreen;
+    RenderTerrain(true);
+    const bool picked = SelectFlag != 0;
+    const int targetX = (BYTE)(CollisionPosition[0] / TERRAIN_SCALE);
+    const int targetY = (BYTE)(CollisionPosition[1] / TERRAIN_SCALE);
+    MouseX = savedX;
+    MouseY = savedY;
+    RenderTerrain(true); // the picking of the real cursor is back for the rest of the frame
+
+    if (!picked)
+    {
+        return;
+    }
+
+    const WORD attribute = TerrainWall[targetY * 256 + targetX];
+    if (attribute >= TW_NOGROUND && (attribute & TW_ACTION) != TW_ACTION && (attribute & TW_HEIGHT) != TW_HEIGHT)
+    {
+        return;
+    }
+
+    if ((c->PositionX != targetX || c->PositionY != targetY || !c->Movement) && PathFinding2((c->PositionX), (c->PositionY), targetX, targetY, &c->Path))
+    {
+        c->MovementType = MOVEMENT_MOVE;
+        SendMove(c, o);
+    }
+}
+
 void MoveHero()
 {
     CHARACTER* c = Hero;
@@ -2991,6 +3082,8 @@ void MoveHero()
         Hero->Object.HeadTargetAngle[1] = 0;
     }
 
+    HandleWasdMovement(c, o);
+
     if (c->Movement)
     {
         if (g_isCharacterBuff(o, eDeBuff_Harden) || g_isCharacterBuff(o, eDeBuff_CursedTempleRestraint))
@@ -2999,12 +3092,14 @@ void MoveHero()
         }
         else
         {
-            // The spin of the Twisting Slash plays while the hero walks on (see AttackKnight); the walk animation comes back when the spin is nearly over.
-            const bool spinWhileWalking = GameLogic::Combat::g_bMoveWhileTwistingSlash
-                && o->CurrentAction == PLAYER_ATTACK_SKILL_WHEEL
+            // A skill which is cast walking (see GameLogic::Combat::IsMoveCastSkill) plays while the hero walks on; the walk animation comes back when it is nearly over.
+            const bool castWhileWalking = GameLogic::Combat::g_bMoveWhileCasting
+                && GameLogic::Combat::g_bMoveCastActive
+                && Engine::Object::IsAttackAction(o->CurrentAction)
                 && o->AnimationFrame < static_cast<float>(Models[o->Type].Actions[o->CurrentAction].NumAnimationKeys) - 1.5f;
-            if (!spinWhileWalking)
+            if (!castWhileWalking)
             {
+                GameLogic::Combat::g_bMoveCastActive = false;
                 SetPlayerWalk(c);
             }
 

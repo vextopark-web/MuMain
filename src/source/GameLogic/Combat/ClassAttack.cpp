@@ -67,7 +67,38 @@ extern DWORD g_dwLatestZoneMoving;
 
 namespace GameLogic::Combat
 {
-bool g_bMoveWhileTwistingSlash = true;
+bool g_bMoveWhileCasting = true;
+bool g_bMoveCastActive = false;
+
+bool IsMoveCastSkill(int skill)
+{
+    switch (skill)
+    {
+    case AT_SKILL_TWISTING_SLASH:
+    case AT_SKILL_TWISTING_SLASH_STR:
+    case AT_SKILL_TWISTING_SLASH_STR_MG:
+    case AT_SKILL_TWISTING_SLASH_MASTERY:
+    case AT_SKILL_ICE_STORM:
+    case AT_SKILL_FIREBURST:
+    case AT_SKILL_FIREBURST_STR:
+    case AT_SKILL_FIREBURST_MASTERY:
+    case AT_SKILL_TRIPLE_SHOT:
+    case AT_SKILL_TRIPLE_SHOT_STR:
+    case AT_SKILL_TRIPLE_SHOT_MASTERY:
+    case AT_SKILL_ALICE_CHAINLIGHTNING:
+    case AT_SKILL_ALICE_CHAINLIGHTNING_STR:
+    case AT_SKILL_DRAGON_ROAR:
+    case AT_SKILL_DRAGON_ROAR_STR:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool ShouldMoveWhileCasting(CHARACTER* c, int skill)
+{
+    return g_bMoveWhileCasting && c == Hero && c->Movement && IsMoveCastSkill(skill);
+}
 
 void AttackElf(CHARACTER* c, int Skill, float Distance)
 {
@@ -607,7 +638,7 @@ void AttackKnight(CHARACTER* c, ActionSkillType Skill, float Distance)
             case AT_SKILL_TWISTING_SLASH_STR:
             case AT_SKILL_TWISTING_SLASH_STR_MG:
             case AT_SKILL_TWISTING_SLASH_MASTERY:
-                if (c == Hero && c->Movement && g_bMoveWhileTwistingSlash)
+                if (c == Hero && c->Movement && g_bMoveWhileCasting)
                 {
                     // Moving: the spin is cast without stopping the hero. It keeps its path and its heading (the spin hits all around), the server is told the skill
                     // and nothing else: no "stand here" move, so it goes on seeing the hero walk.
@@ -620,6 +651,7 @@ void AttackKnight(CHARACTER* c, ActionSkillType Skill, float Distance)
                         (c->PositionY), (BYTE)(o->Angle[2] / 360.f * 256.f), 0, 0, TKey, 0);
                     SetAttackSpeed();
                     SetAction(o, PLAYER_ATTACK_SKILL_WHEEL);
+                    g_bMoveCastActive = true;
                     break;
                 }
 

@@ -226,7 +226,7 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
         PlayBuffer(SOUND_CLICK01);
         return false;
     }
-    else if (SEASON3B::IsPress('A'))
+    else if (!g_bWasdMovement && SEASON3B::IsPress('A'))
     {
         if (gCharacterManager.IsMasterLevel(Hero->Class) == true
             && Hero->Class != CLASS_TEMPLENIGHT)
@@ -244,7 +244,7 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
         PlayBuffer(SOUND_CLICK01);
         return false;
     }
-    else if (gMapManager.InChaosCastle() == false && SEASON3B::IsPress('D'))
+    else if (!g_bWasdMovement && gMapManager.InChaosCastle() == false && SEASON3B::IsPress('D'))
     {
         if (::IsStrifeMap(gMapManager.WorldActive))
         {
