@@ -3092,11 +3092,26 @@ void MoveHero()
         }
         else
         {
+            // The Defense skill cast walking: the guard pose (shield up) is held while the hero walks at its normal speed, until the effect of the skill is over.
+            const bool shieldUp = GameLogic::Combat::g_bMoveWhileCasting
+                && o->CurrentAction == PLAYER_DEFENSE1
+                && GetTickCount() < GameLogic::Combat::g_dwShieldUpUntil;
+            if (shieldUp)
+            {
+                const float hold = static_cast<float>(Models[o->Type].Actions[o->CurrentAction].NumAnimationKeys) - 2.f;
+                if (o->AnimationFrame > hold)
+                {
+                    o->PriorAnimationFrame = hold - 1.f;
+                    o->AnimationFrame = hold;
+                }
+            }
+
             // A skill which is cast walking (see GameLogic::Combat::IsMoveCastSkill) plays while the hero walks on; the walk animation comes back when it is nearly over.
-            const bool castWhileWalking = GameLogic::Combat::g_bMoveWhileCasting
-                && GameLogic::Combat::g_bMoveCastActive
-                && Engine::Object::IsAttackAction(o->CurrentAction)
-                && o->AnimationFrame < static_cast<float>(Models[o->Type].Actions[o->CurrentAction].NumAnimationKeys) - 1.5f;
+            const bool castWhileWalking = shieldUp
+                || (GameLogic::Combat::g_bMoveWhileCasting
+                    && GameLogic::Combat::g_bMoveCastActive
+                    && Engine::Object::IsAttackAction(o->CurrentAction)
+                    && o->AnimationFrame < static_cast<float>(Models[o->Type].Actions[o->CurrentAction].NumAnimationKeys) - 1.5f);
             if (!castWhileWalking)
             {
                 GameLogic::Combat::g_bMoveCastActive = false;

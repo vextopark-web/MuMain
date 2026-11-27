@@ -222,7 +222,16 @@ bool SkillWarrior(CHARACTER* c, ITEM* p)
             switch (Skill)
             {
             case AT_SKILL_BLOCKING:
-                c->Movement = false;
+                if (c == Hero && c->Movement && GameLogic::Combat::g_bMoveWhileCasting && o->Type == MODEL_PLAYER)
+                {
+                    // Walking: the shield goes up and the hero goes on walking at its normal speed, with the guard pose, for as long as the effect of the skill lasts.
+                    GameLogic::Combat::g_dwShieldUpUntil = GetTickCount() + GameLogic::Combat::ShieldUpMilliseconds;
+                }
+                else
+                {
+                    c->Movement = false;
+                }
+
                 if (o->Type == MODEL_PLAYER)
                     SetAction(o, PLAYER_DEFENSE1);
                 else

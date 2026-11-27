@@ -69,6 +69,7 @@ namespace GameLogic::Combat
 {
 bool g_bMoveWhileCasting = true;
 bool g_bMoveCastActive = false;
+unsigned long g_dwShieldUpUntil = 0;
 
 bool IsMoveCastSkill(int skill)
 {

@@ -19,6 +19,12 @@ namespace GameLogic::Combat
     // the Chain Lightning (Summoner) and the Dragon Roar (Rage Fighter).
     bool IsMoveCastSkill(int skill);
 
+    // Until when (GetTickCount) the hero keeps the shield up while it walks: the Defense skill is cast walking and the guard pose stays for as long as the effect of the skill lasts.
+    extern unsigned long g_dwShieldUpUntil;
+
+    // How long the shield stays up after the Defense skill, in milliseconds (the duration of its effect on the server).
+    constexpr unsigned long ShieldUpMilliseconds = 4000;
+
     // True when the hero is walking now and the skill is one of the skills above (and the feature is on).
     bool ShouldMoveWhileCasting(CHARACTER* c, int skill);
 
