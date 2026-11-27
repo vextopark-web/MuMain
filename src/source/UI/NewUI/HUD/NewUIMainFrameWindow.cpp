@@ -51,9 +51,9 @@ void SEASON3B::CNewUIMainFrameWindow::LoadImages()
     LoadBitmap(L"Interface\\newui_menu02.jpg", IMAGE_MENU_2, GL_LINEAR);
     LoadBitmap(L"Interface\\partCharge1\\newui_menu03.jpg", IMAGE_MENU_3, GL_LINEAR);
     LoadBitmap(L"Interface\\newui_menu02-03.jpg", IMAGE_MENU_2_1, GL_LINEAR);
-    LoadBitmap(L"Interface\\newui_menu_blue.jpg", IMAGE_GAUGE_BLUE, GL_LINEAR);
-    LoadBitmap(L"Interface\\newui_menu_green.jpg", IMAGE_GAUGE_GREEN, GL_LINEAR);
-    LoadBitmap(L"Interface\\newui_menu_red.jpg", IMAGE_GAUGE_RED, GL_LINEAR);
+    LoadBitmap(L"Interface\\CS8_orb_blue.tga", IMAGE_GAUGE_BLUE, GL_LINEAR);
+    LoadBitmap(L"Interface\\CS8_orb_green.tga", IMAGE_GAUGE_GREEN, GL_LINEAR);
+    LoadBitmap(L"Interface\\CS8_orb_red.tga", IMAGE_GAUGE_RED, GL_LINEAR);
     LoadBitmap(L"Interface\\newui_menu_ag.jpg", IMAGE_GAUGE_AG, GL_LINEAR);
     LoadBitmap(L"Interface\\newui_menu_sd.jpg", IMAGE_GAUGE_SD, GL_LINEAR);
     LoadBitmap(L"Interface\\newui_exbar.jpg", IMAGE_GAUGE_EXBAR, GL_LINEAR);
@@ -269,6 +269,11 @@ void SEASON3B::CNewUIMainFrameWindow::RenderLifeMana()
     float x, y;
     float fY, fH, fV;
 
+    // esferas S8: 90x90 numa textura 128x128; recorta o centro 90x78 e reduz para 45x39
+    constexpr float kOrbU = 90.f / 128.f;
+    constexpr float kOrbV0 = 6.f / 128.f;
+    constexpr float kOrbVSpan = 78.f / 128.f;
+
     // life
     width = 45.f;
     x = 158;
@@ -280,11 +285,11 @@ void SEASON3B::CNewUIMainFrameWindow::RenderLifeMana()
     fV = fLife;
     if (g_isCharacterBuff((&Hero->Object), eDeBuff_Poison))
     {
-        RenderBitmap(IMAGE_GAUGE_GREEN, x, fY, width, fH, 0.f, fV * height / 64.f, width / 64.f, (1.0f - fV) * height / 64.f);
+        RenderBitmap(IMAGE_GAUGE_GREEN, x, fY, width, fH, 0.f, kOrbV0 + fV * kOrbVSpan, kOrbU, (1.0f - fV) * kOrbVSpan);
     }
     else
     {
-        RenderBitmap(IMAGE_GAUGE_RED, x, fY, width, fH, 0.f, fV * height / 64.f, width / 64.f, (1.0f - fV) * height / 64.f);
+        RenderBitmap(IMAGE_GAUGE_RED, x, fY, width, fH, 0.f, kOrbV0 + fV * kOrbVSpan, kOrbU, (1.0f - fV) * kOrbVSpan);
     }
 
     SEASON3B::RenderNumber(x + 25, REFERENCE_HEIGHT - 18, wLife);
@@ -305,7 +310,7 @@ void SEASON3B::CNewUIMainFrameWindow::RenderLifeMana()
     fY = y + (fMana * height);
     fH = height - (fMana * height);
     fV = fMana;
-    RenderBitmap(IMAGE_GAUGE_BLUE, x, fY, width, fH, 0.f, fV * height / 64.f, width / 64.f, (1.0f - fV) * height / 64.f);
+    RenderBitmap(IMAGE_GAUGE_BLUE, x, fY, width, fH, 0.f, kOrbV0 + fV * kOrbVSpan, kOrbU, (1.0f - fV) * kOrbVSpan);
 
     SEASON3B::RenderNumber(x + 30, REFERENCE_HEIGHT - 18, wMana);
 

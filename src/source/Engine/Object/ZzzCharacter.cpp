@@ -1368,6 +1368,12 @@ void SetPlayerShock(CHARACTER* c, int Hit)
     if (c->Helper.Type == MODEL_HORN_OF_UNIRIA || c->Helper.Type == MODEL_HORN_OF_DINORANT) return;
     if (c->Helper.Type == MODEL_DARK_HORSE_ITEM) return;
 
+    // Continente MU: a character wearing its class pet (Guardian Angel, Satan/Imp, Dark Raven, Fenrir) does not stumble
+    // when hit. Without a pet the character stumbles, which interrupts combos.
+    if (c->Helper.Type == MODEL_GUARDIAN_ANGEL || c->Helper.Type == MODEL_IMP
+        || c->Helper.Type == MODEL_DARK_RAVEN_ITEM || c->Helper.Type == MODEL_HORN_OF_FENRIR)
+        return;
+
     OBJECT* o = &c->Object;
 
     if (o->CurrentAction == PLAYER_ATTACK_SKILL_FURY_STRIKE || o->CurrentAction == PLAYER_SKILL_VITALITY) return;

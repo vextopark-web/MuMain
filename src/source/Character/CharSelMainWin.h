@@ -39,4 +39,5 @@ protected:
     void UpdateWhileActive(double dDeltaTick);
     void RenderControls();
     void DeleteCharacter();
+    void RenderCharacterList();
 };

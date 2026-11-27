@@ -262,10 +262,41 @@ static void SetupCharacterSceneViewport(int& outWidth, int& outHeight)
     CameraProjection::ScreenToWorldRay(g_Camera, MouseX, MouseY, MouseTarget);
 
     // Reset character positions and lighting
+    // Showcase layout: only the selected character is shown, alone, in the centre slot.
+    // The others are moved far off stage (so they are neither drawn nor pickable).
+    if (SelectedHero < 0 || SelectedHero >= MAX_CHARACTERS_PER_ACCOUNT || !CharactersClient[SelectedHero].Object.Live)
+    {
+        SelectedHero = -1;
+        for (int i = 0; i < MAX_CHARACTERS_PER_ACCOUNT; i++)
+        {
+            if (CharactersClient[i].Object.Live)
+            {
+                SelectedHero = i;
+                break;
+            }
+        }
+    }
+
+    constexpr float kShowcaseX = 8046.0f;
+    constexpr float kShowcaseY = 19400.0f;
+    constexpr float kShowcaseAngle = 75.0f;
+    constexpr float kOffStage = 1500.0f; // inside the terrain bounds, far from the camera
     for (int i = 0; i < MAX_CHARACTERS_PER_ACCOUNT; i++)
     {
-        CharactersClient[i].Object.Position[2] = 163.0f;
-        Vector(0.0f, 0.0f, 0.0f, CharactersClient[i].Object.Light);
+        OBJECT& o = CharactersClient[i].Object;
+        if (i == SelectedHero)
+        {
+            o.Position[0] = kShowcaseX;
+            o.Position[1] = kShowcaseY;
+            o.Angle[2] = kShowcaseAngle;
+        }
+        else
+        {
+            o.Position[0] = kOffStage;
+            o.Position[1] = kOffStage;
+        }
+        o.Position[2] = 163.0f;
+        Vector(0.0f, 0.0f, 0.0f, o.Light);
     }
 }
 

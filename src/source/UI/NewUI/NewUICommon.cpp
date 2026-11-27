@@ -217,7 +217,16 @@ void SEASON3B::CNewKeyInput::ScanAsyncKeyState()
         }
     }
 
-    if (IsPress(VK_RETURN) && IsEnterPressed() == false) {
+    const bool enterEventPressed = IsEnterPressed();
+    if (enterEventPressed)
+    {
+        // Preserve the SDL/WM_CHAR edge even when a quick tap has already
+        // released before Core::Input::IsKeyDown() is sampled this frame, or
+        // when a new tap arrives before a previous repeat state was sampled up.
+        m_pInputInfo[VK_RETURN].byKeyState = KEY_PRESS;
+    }
+    else if (IsPress(VK_RETURN))
+    {
         m_pInputInfo[VK_RETURN].byKeyState = KEY_NONE;
     }
     SetEnterPressed(false);

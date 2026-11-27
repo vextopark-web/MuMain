@@ -407,7 +407,10 @@ bool NewRenderLogInScene(HDC hDC)
     // don't restrict the render loop.
     ResetFrustrumBoundsFullTerrain();
 
-    if (!CUIMng::Instance().m_CreditWin.IsShow())
+    // Continente MU: the login screen shows the "Select Server 2" artwork instead of the 3D tour.
+    constexpr bool kUseLoginArtwork = true;
+
+    if (!kUseLoginArtwork && !CUIMng::Instance().m_CreditWin.IsShow())
     {
         RenderTerrain(false);
         RenderObjects();
@@ -428,6 +431,15 @@ bool NewRenderLogInScene(HDC hDC)
     RenderParticles();
     EndSprite();
     BeginBitmap();
+
+    if (kUseLoginArtwork)
+    {
+        EnableAlphaTest();
+        glColor4f(1.f, 1.f, 1.f, 1.f);
+        RenderBitmap(BITMAP_LOG_IN + 18, 0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height));
+        EnableAlphaTest();
+        glColor4f(1.f, 1.f, 1.f, 1.f);
+    }
 
     if (CCameraMove::GetInstancePtr()->IsTourMode())
     {

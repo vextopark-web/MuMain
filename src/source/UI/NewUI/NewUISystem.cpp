@@ -97,6 +97,7 @@ CNewUISystem::CNewUISystem()
     m_pNewCursedTempleEnterWindow = nullptr;
     m_pNewGoldBowman = nullptr;
     m_pNewGoldBowmanLena = nullptr;
+    m_pNewJewelBank = nullptr;
     m_pNewLuckyCoinRegistration = nullptr;
     m_pNewExchangeLuckyCoinWindow = nullptr;
     m_pNewDuelWatchWindow = nullptr;
@@ -447,6 +448,10 @@ bool CNewUISystem::LoadMainSceneInterface()
     if (m_pNewGoldBowmanLena->Create(m_pNewUIMng, PanelColumnX(1), 0) == false)
         return false;
 
+    m_pNewJewelBank = new CNewUIJewelBankWindow;
+    if (m_pNewJewelBank->Create(m_pNewUIMng, 150, 70) == false)
+        return false;
+
     m_pNewLuckyCoinRegistration = new CNewUIRegistrationLuckyCoin;
     if (m_pNewLuckyCoinRegistration->Create(m_pNewUIMng, PanelColumnX(2), 0) == false)
         return false;
@@ -593,6 +598,7 @@ void CNewUISystem::UnloadMainSceneInterface()
     SAFE_DELETE(m_pNewMaster_Level_Interface);
     SAFE_DELETE(m_pNewGoldBowman);
     SAFE_DELETE(m_pNewGoldBowmanLena);
+    SAFE_DELETE(m_pNewJewelBank);
     SAFE_DELETE(m_pNewLuckyCoinRegistration);
     SAFE_DELETE(m_pNewExchangeLuckyCoinWindow);
     SAFE_DELETE(m_pNewDuelWatchWindow);

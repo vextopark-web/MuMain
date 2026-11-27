@@ -1,0 +1,1278 @@
+﻿DIAGNOSTICO COMPLETO - CRIACAO DE PERSONAGEM
+
+========== .\src\source\Character\CharMakeWin.cpp ==========
+//*****************************************************************************
+// File: CharMakeWin.cpp
+//*****************************************************************************
+
+#include "stdafx.h"
+#include "CharMakeWin.h"
+#include "Core/Input/Input.h"
+#include "UI/Legacy/UIMng.h"
+#include "Render/Models/ZzzBMD.h"
+#include "Engine/Object/ZzzObject.h"
+#include "Engine/Object/ZzzCharacter.h"
+#include "Engine/Object/ZzzInterface.h"
+#include "Render/Textures/ZzzOpenglUtil.h"
+#include "Audio/DSPlaySound.h"
+#include "Engine/AI/ZzzAI.h"
+#include "Scenes/SceneCore.h"
+#include "UI/Legacy/UIControls.h"
+#include "I18N/All.h"
+
+#include "App/Platform/Windows/Local.h"
+#include "CharacterManager.h"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <cwchar>
+#include <iterator>
+#include <string>
+
+namespace
+{
+    constexpr std::array<DWORD, BTN_IMG_MAX> kJobButtonColors{
+        CLRDW_BR_GRAY, CLRDW_BR_GRAY, CLRDW_WHITE, CLRDW_GRAY,
+        CLRDW_BR_GRAY, CLRDW_BR_GRAY, CLRDW_WHITE, CLRDW_GRAY
+    };
+
+    constexpr std::array<int, MAX_CLASS> kClassButtonTextIds{
+        20, 21, 22, 23, 24, 1687, 3150
+    };
+
+    constexpr std::size_t kMinCharacterNameLength = 4;
+
+    constexpr int kSummonerDescriptionTextId = 1690;
+    constexpr int kRageFighterDescriptionTextId = 3152;
+    constexpr int kDefaultDescriptionBase = 1705;
+
+    constexpr int kStatLabelBaseId = 1701;
+    constexpr int kStatLineSpacing = 17;
+    constexpr int kStatYOffset = 10;
+    constexpr int kStatValueOffset = 54;
+    constexpr int kStatTextOffsetX = 22;
+    constexpr int kDarkLordStatHeight = 96;
+    constexpr int kDefaultStatHeight = 80;
+    constexpr const wchar_t* kDarkLordLeadershipStatValue = L"25";
+    constexpr int kDarkLordLeadershipTextId = 1738;
+
+    constexpr int kJobButtonStartY = 131;
+    constexpr int kJobButtonSummonerRow = 3;
+    constexpr int kJobButtonRageFighterY = 246;
+    constexpr int kOkButtonOffsetY = 325;
+    constexpr int kCancelButtonOffsetX = 400;
+    constexpr int kInputSpriteOffsetY = 317;
+    constexpr int kInputTextOffsetX = 78;
+    constexpr int kInputTextOffsetY = 21;
+    constexpr int kDescSpriteOffsetY = 355;
+    constexpr int kStatSpriteOffsetY = 24;
+    constexpr int kDescriptionTextOffsetX = 10;
+    constexpr int kDescriptionTextOffsetY = 12;
+    constexpr int kDescriptionLineSpacing = 19;
+
+    struct ClassStats
+    {
+        std::array<const wchar_t*, 4> values;
+    };
+
+    constexpr std::array<ClassStats, MAX_CLASS> kClassStatTable{ {
+        ClassStats{ { L"18", L"18", L"15", L"30" } }, // Knight
+        ClassStats{ { L"28", L"20", L"25", L"10" } }, // Wizard
+        ClassStats{ { L"22", L"25", L"20", L"15" } }, // Elf
+        ClassStats{ { L"26", L"26", L"26", L"26" } }, // Magic Gladiator
+        ClassStats{ { L"26", L"20", L"20", L"15" } }, // Dark Lord
+        ClassStats{ { L"21", L"21", L"18", L"23" } }, // Summoner
+        ClassStats{ { L"32", L"27", L"25", L"20" } }, // Rage Fighter
+    } };
+
+    struct ClassRenderParameters
+    {
+        bool overrideAngle;
+        float angleX;
+        float angleY;
+        float angleZ;
+        float scale;
+        float positionOffsetX;
+        float positionOffsetZ;
+    };
+
+    constexpr ClassRenderParameters GetRenderParameters(CLASS_TYPE classType)
+    {
+        switch (classType)
+        {
+        case CLASS_KNIGHT:
+            return { true, 0.0f, 0.0f, -12.0f, 6.05f, 0.0f, 0.0f };
+        case CLASS_WIZARD:
+            return { true, 0.0f, 0.0f, -40.0f, 5.9f, 0.0f, 0.0f };
+        case CLASS_ELF:
+            return { true, 8.0f, 0.0f, 5.0f, 9.1f, 4.8f, 0.0f };
+        case CLASS_DARK:
+            return { true, 8.0f, 0.0f, -13.0f, 6.0f, 0.0f, 1.8f };
+        case CLASS_DARK_LORD:
+            return { true, 8.0f, 0.0f, -18.0f, 6.0f, 0.0f, 0.0f };
+        case CLASS_SUMMONER:
+            return { true, 2.0f, 0.0f, 2.0f, 9.1f, 4.8f, 4.0f };
+        case CLASS_RAGEFIGHTER:
+            return { false, 0.0f, 0.0f, 0.0f, 6.0f, 9.8f, -7.5f };
+        default:
+            return { false, 0.0f, 0.0f, 0.0f, 6.0f, 0.0f, 0.0f };
+        }
+    }
+
+    constexpr int ResolveDescriptionTextId(CLASS_TYPE selectedClass)
+    {
+        if (selectedClass == CLASS_SUMMONER)
+            return kSummonerDescriptionTextId;
+        if (selectedClass == CLASS_RAGEFIGHTER)
+            return kRageFighterDescriptionTextId;
+        return kDefaultDescriptionBase + selectedClass;
+    }
+}
+
+#define	CMW_OK		0
+#define	CMW_CANCEL	1
+
+
+
+extern int g_iChatInputType;
+extern CUITextInputBox* g_pSingleTextInputBox;
+
+void MoveCharacterCamera(vec3_t Origin, vec3_t Position, vec3_t Angle);
+
+CCharMakeWin::CCharMakeWin()
+{
+}
+
+CCharMakeWin::~CCharMakeWin()
+{
+}
+
+void CCharMakeWin::Create()
+{
+    CInput& rInput = CInput::Instance();
+    CWin::Create(rInput.GetScreenWidth(), rInput.GetScreenHeight());
+
+    m_winBack.Create(454, 406, -2);
+
+    m_asprBack[CMW_SPR_INPUT].Create(346, 38, BITMAP_LOG_IN);
+
+    m_asprBack[CMW_SPR_STAT].Create(108, 80);
+
+    m_asprBack[CMW_SPR_DESC].Create(454, 51);
+
+    for (int spriteIndex = CMW_SPR_STAT; spriteIndex < CMW_SPR_MAX; ++spriteIndex)
+    {
+        m_asprBack[spriteIndex].SetAlpha(143);
+        m_asprBack[spriteIndex].SetColor(0, 0, 0);
+    }
+
+    std::array<DWORD, BTN_IMG_MAX> jobButtonColors = kJobButtonColors;
+    for (int classIndex = 0; classIndex < MAX_CLASS; ++classIndex)
+    {
+        m_abtnJob[classIndex].Create(108, 26, BITMAP_LOG_IN + 1, 4, 2, 1, 0, 3, 3, 3, 0);
+        const int textId = kClassButtonTextIds[classIndex];
+        m_abtnJob[classIndex].SetText(I18N::Game::Lookup(textId), jobButtonColors.data());
+        CWin::RegisterButton(&m_abtnJob[classIndex]);
+    }
+
+    for (int i = 0; i < 2; ++i)
+    {
+        m_aBtn[i].Create(54, 30, BITMAP_BUTTON + i, 3, 2, 1);
+        CWin::RegisterButton(&m_aBtn[i]);
+    }
+
+    std::fill(&m_aszJobDesc[0][0],
+        &m_aszJobDesc[0][0] + (CMW_DESC_LINE_MAX * CMW_DESC_ROW_MAX), L'\0');
+    m_nDescLine = 0;
+
+    m_nSelJob = CLASS_KNIGHT;
+    m_abtnJob[m_nSelJob].SetCheck(true);
+
+    UpdateDisplay();
+}
+
+void CCharMakeWin::PreRelease()
+{
+    for (int i = 0; i < CMW_SPR_MAX; ++i)
+        m_asprBack[i].Release();
+    m_winBack.Release();
+}
+
+void CCharMakeWin::SetPosition(int nXCoord, int nYCoord)
+{
+    m_winBack.SetPosition(nXCoord, nYCoord);
+
+    const int baseX = nXCoord + 346;
+    m_asprBack[CMW_SPR_STAT].SetPosition(baseX, nYCoord + kStatSpriteOffsetY);
+
+    const int buttonHeight = m_abtnJob[0].GetHeight();
+    int baseY = nYCoord + kJobButtonStartY;
+
+    for (int classIndex = 0; classIndex < 3; ++classIndex)
+        m_abtnJob[classIndex].SetPosition(baseX, baseY + classIndex * buttonHeight);
+
+    m_abtnJob[CLASS_SUMMONER].SetPosition(baseX, baseY + kJobButtonSummonerRow * buttonHeight);
+
+    baseY = nYCoord + kJobButtonRageFighterY;
+    m_abtnJob[CLASS_RAGEFIGHTER].SetPosition(baseX, baseY);
+
+    for (int classIndex = CLASS_DARK; classIndex <= CLASS_DARK_LORD; ++classIndex)
+    {
+        const int row = (classIndex - CLASS_DARK) + 1;
+        m_abtnJob[classIndex].SetPosition(baseX, baseY + row * buttonHeight);
+    }
+
+    baseY = nYCoord + kOkButtonOffsetY;
+    m_aBtn[CMW_OK].SetPosition(baseX, baseY);
+    m_aBtn[CMW_CANCEL].SetPosition(nXCoord + kCancelButtonOffsetX, baseY);
+
+    m_asprBack[CMW_SPR_INPUT].SetPosition(nXCoord, nYCoord + kInputSpriteOffsetY);
+
+    if (g_iChatInputType == 1)
+    {
+        g_pSingleTextInputBox->SetPosition(
+            int((m_asprBack[CMW_SPR_INPUT].GetXPos() + kInputTextOffsetX) / g_fScreenRate_x),
+            int((m_asprBack[CMW_SPR_INPUT].GetYPos() + kInputTextOffsetY) / g_fScreenRate_y));
+    }
+
+    m_asprBack[CMW_SPR_DESC].SetPosition(nXCoord, nYCoord + kDescSpriteOffsetY);
+}
+
+void CCharMakeWin::Show(bool bShow)
+{
+    CWin::Show(bShow);
+
+    int i;
+    for (i = 0; i < CMW_SPR_MAX; ++i)
+        m_asprBack[i].Show(bShow);
+
+    for (i = 0; i < MAX_CLASS; ++i)
+        m_abtnJob[i].Show(bShow);
+    for (i = 0; i < 2; ++i)
+        m_aBtn[i].Show(bShow);
+
+    if (bShow)
+    {
+        InputTextWidth = 73;
+        ClearInput();
+        InputEnable = true;
+        InputNumber = 1;
+        InputTextMax[0] = MAX_USERNAME_SIZE;
+        if (g_iChatInputType == 1)
+        {
+            g_pSingleTextInputBox->SetState(UISTATE_NORMAL);
+            g_pSingleTextInputBox->SetOption(UIOPTION_NULL);
+            g_pSingleTextInputBox->SetBackColor(0, 0, 0, 0);
+            g_pSingleTextInputBox->SetTextLimit(10);
+            g_pSingleTextInputBox->GiveFocus();
+        }
+    }
+    else
+    {
+        if (g_iChatInputType == 1)
+        {
+            g_pSingleTextInputBox->SetText(NULL);
+            g_pSingleTextInputBox->SetState(UISTATE_HIDE);
+        }
+    }
+}
+
+bool CCharMakeWin::CursorInWin(int nArea)
+{
+    if (!CWin::m_bShow)
+        return false;
+
+    switch (nArea)
+    {
+    case WA_MOVE:
+        return false;
+    }
+
+    return CWin::CursorInWin(nArea);
+}
+
+void CCharMakeWin::UpdateDisplay()
+{
+    for (auto& button : m_abtnJob)
+        button.SetEnable(true);
+
+#ifdef PBG_ADD_CHARACTERCARD
+    for (int i = 0; i < CLASS_CHARACTERCARD_TOTALCNT; ++i)
+    {
+        if (!g_CharCardEnable.bCharacterEnable[i])
+            m_abtnJob[i + CLASS_DARK].SetEnable(false);
+    }
+#else //PBG_ADD_CHARACTERCARD
+    m_abtnJob[CLASS_SUMMONER].SetEnable(true);
+#endif //PBG_ADD_CHARACTERCARD
+
+    const bool isDarkLord = (m_nSelJob == CLASS_DARK_LORD);
+    m_asprBack[CMW_SPR_STAT].SetSize(0, isDarkLord ? kDarkLordStatHeight : kDefaultStatHeight, Y);
+
+    const int descriptionTextId = ResolveDescriptionTextId(m_nSelJob);
+    m_nDescLine = ::SeparateTextIntoLines(
+        I18N::Game::Lookup(descriptionTextId),
+        m_aszJobDesc[0],
+        CMW_DESC_LINE_MAX,
+        CMW_DESC_ROW_MAX);
+
+    SelectCreateCharacter();
+}
+
+void CCharMakeWin::UpdateWhileActive(double dDeltaTick)
+{
+    for (int classIndex = 0; classIndex < MAX_CLASS; ++classIndex)
+    {
+        if (!m_abtnJob[classIndex].IsClick())
+            continue;
+
+        for (auto& button : m_abtnJob)
+            button.SetCheck(false);
+        m_abtnJob[classIndex].SetCheck(true);
+
+        if (m_nSelJob != classIndex)
+        {
+            m_nSelJob = static_cast<CLASS_TYPE>(classIndex);
+            UpdateDisplay();
+        }
+        break;
+    }
+
+    {
+        if (m_aBtn[CMW_OK].IsClick())
+        {
+            RequestCreateCharacter();
+        }
+        else if (m_aBtn[CMW_CANCEL].IsClick())
+        {
+            CUIMng::Instance().HideWin(this);
+        }
+        else if (CInput::Instance().IsKeyDown(VK_RETURN))
+        {
+            ::PlayBuffer(SOUND_CLICK01);
+            RequestCreateCharacter();
+        }
+        else if (CInput::Instance().IsKeyDown(VK_ESCAPE))
+        {
+            ::PlayBuffer(SOUND_CLICK01);
+            CUIMng::Instance().HideWin(this);
+            CUIMng::Instance().SetSysMenuWinShow(false);
+        }
+    }
+    UpdateCreateCharacter();
+}
+
+void CCharMakeWin::RequestCreateCharacter()
+{
+    if (g_iChatInputType == 1)
+        g_pSingleTextInputBox->GetText(InputText[0]);
+
+    CUIMng& rUIMng = CUIMng::Instance();
+
+    const std::wstring characterName = InputText[0];
+
+    // todo: check with regex from server
+    if (characterName.length() < kMinCharacterNameLength)
+        rUIMng.PopUpMsgWin(MESSAGE_MIN_LENGTH);
+    else if (::CheckName())
+        rUIMng.PopUpMsgWin(MESSAGE_ID_SPACE_ERROR);
+    else if (CheckSpecialText(InputText[0]))
+        rUIMng.PopUpMsgWin(MESSAGE_SPECIAL_NAME);
+    else
+    {
+        const auto classByte = static_cast<CharacterClassNumber>((CharacterView.Class << 2) + CharacterView.Skin);
+        CurrentProtocolState = REQUEST_CREATE_CHARACTER;
+        SocketClient->ToGameServer()->SendCreateCharacter(InputText[0], classByte);
+        //SendRequestCreateCharacter(InputText[0], CharacterView.Class, CharacterView.Skin);
+        rUIMng.HideWin(this);
+        rUIMng.PopUpMsgWin(MESSAGE_WAIT);
+    }
+}
+
+void CCharMakeWin::RenderControls()
+{
+    RenderCreateCharacter();
+    ::EnableAlphaTest();
+
+    for (auto& sprite : m_asprBack)
+    {
+        sprite.Render();
+    }
+    CWin::RenderButtons();
+    g_pRenderText->SetFont(g_hFixFont);
+    g_pRenderText->SetTextColor(CLRDW_WHITE);
+    g_pRenderText->SetBgColor(0);
+
+    const auto& stats = kClassStatTable[static_cast<std::size_t>(m_nSelJob)];
+    const int statBaseX = m_asprBack[CMW_SPR_STAT].GetXPos() + kStatTextOffsetX;
+    for (std::size_t statIndex = 0; statIndex < stats.values.size(); ++statIndex)
+    {
+        const int statScreenY = int(
+            (m_asprBack[CMW_SPR_STAT].GetYPos() + kStatYOffset + static_cast<int>(statIndex) * kStatLineSpacing)
+            / g_fScreenRate_y);
+
+        g_pRenderText->SetTextColor(CLRDW_ORANGE);
+        g_pRenderText->RenderText(
+            int((statBaseX + kStatValueOffset) / g_fScreenRate_x),
+            statScreenY,
+            stats.values[statIndex]);
+
+        g_pRenderText->SetTextColor(CLRDW_WHITE);
+        g_pRenderText->RenderText(
+            int(statBaseX / g_fScreenRate_x),
+            statScreenY,
+            I18N::Game::Lookup(kStatLabelBaseId + static_cast<int>(statIndex)));
+    }
+
+    if (m_nSelJob == CLASS_DARK_LORD)
+    {
+        const int leadershipY = int(
+            (m_asprBack[CMW_SPR_STAT].GetYPos() + kStatYOffset + 4 * kStatLineSpacing) / g_fScreenRate_y);
+
+        g_pRenderText->SetTextColor(CLRDW_ORANGE);
+        g_pRenderText->RenderText(
+            int((statBaseX + kStatValueOffset) / g_fScreenRate_x),
+            leadershipY,
+            kDarkLordLeadershipStatValue);
+        g_pRenderText->SetTextColor(CLRDW_WHITE);
+        g_pRenderText->RenderText(
+            int(statBaseX / g_fScreenRate_x),
+            leadershipY,
+            I18N::Game::Lookup(kDarkLordLeadershipTextId));
+    }
+
+    for (int lineIndex = 0; lineIndex < m_nDescLine; ++lineIndex)
+    {
+        g_pRenderText->RenderText(
+            int((m_asprBack[CMW_SPR_DESC].GetXPos() + kDescriptionTextOffsetX) / g_fScreenRate_x),
+            int((m_asprBack[CMW_SPR_DESC].GetYPos() + kDescriptionTextOffsetY + lineIndex * kDescriptionLineSpacing)
+                / g_fScreenRate_y),
+            m_aszJobDesc[lineIndex]);
+    }
+
+    g_pRenderText->SetFont(g_hFont);
+
+    if (g_iChatInputType == 1)
+        g_pSingleTextInputBox->Render();
+    else if (g_iChatInputType == 0)
+        ::RenderInputText(
+            int((m_asprBack[CMW_SPR_INPUT].GetXPos() + 78) / g_fScreenRate_x),
+            int((m_asprBack[CMW_SPR_INPUT].GetYPos() + 21) / g_fScreenRate_y),
+            0);
+}
+
+void CCharMakeWin::SelectCreateCharacter()
+{
+    CharacterView.Class = m_nSelJob;
+    CreateCharacterPointer(&CharacterView, static_cast<int>(MODEL_FACE) + CharacterView.Class, 0, 0);
+    CharacterView.Object.Kind = 0;
+    SetAction(&CharacterView.Object, 1);
+}
+
+void CCharMakeWin::UpdateCreateCharacter()
+{
+    if (!CharacterAnimation(&CharacterView, &CharacterView.Object))
+        SetAction(&CharacterView.Object, 0);
+}
+
+void CCharMakeWin::RenderCreateCharacter()
+{
+    OBJECT* o = &CharacterView.Object;
+    vec3_t Position, Angle;
+
+    Vector(1.0f, 1.0f, 1.0f, o->Light);
+    Vector(10, -500.f, 48.f, Position);
+    Vector(-90.f, 0.f, 0.f, Angle);
+    g_Camera.FOV = 10.f;
+    MoveCharacterCamera(CharacterView.Object.Position, Position, Angle);
+
+    BeginOpengl(m_winBack.GetXPos() / g_fScreenRate_x, m_winBack.GetYPos() / g_fScreenRate_y, 410 / g_fScreenRate_x, 335 / g_fScreenRate_y);
+
+    const ClassRenderParameters params = GetRenderParameters(CharacterView.Class);
+    if (params.overrideAngle)
+        Vector(params.angleX, params.angleY, params.angleZ, o->Angle);
+
+    o->Scale = params.scale;
+
+    if (params.positionOffsetX != 0.0f)
+        CharacterView.Object.Position[0] += params.positionOffsetX;
+    if (params.positionOffsetZ != 0.0f)
+        CharacterView.Object.Position[2] += params.positionOffsetZ;
+
+    RenderCharacter(&CharacterView, o);
+
+    glViewport2(0, 0, WindowWidth, WindowHeight);
+
+    EndOpengl();
+}
+
+========== .\src\source\Character\CharSelMainWin.cpp ==========
+
+  src\source\Character\CharSelMainWin.cpp:185:
+  src\source\Character\CharSelMainWin.cpp:186:    const bool hasSelection = (SelectedHero > -1);
+  src\source\Character\CharSelMainWin.cpp:187:    m_aBtn[CSMW_BTN_CONNECT].SetEnable(hasSelection);
+  src\source\Character\CharSelMainWin.cpp:188:    m_aBtn[CSMW_BTN_DELETE].SetEnable(hasSelection);
+  src\source\Character\CharSelMainWin.cpp:189:
+  src\source\Character\CharSelMainWin.cpp:190:    if (!HasLiveCharacter())
+  src\source\Character\CharSelMainWin.cpp:191:    {
+  src\source\Character\CharSelMainWin.cpp:192:        CUIMng& rUIMng = CUIMng::Instance();
+> src\source\Character\CharSelMainWin.cpp:193:        rUIMng.ShowWin(&rUIMng.m_CharMakeWin);
+  src\source\Character\CharSelMainWin.cpp:194:    }
+  src\source\Character\CharSelMainWin.cpp:195:}
+  src\source\Character\CharSelMainWin.cpp:196:
+  src\source\Character\CharSelMainWin.cpp:197:void CCharSelMainWin::UpdateWhileActive(double dDeltaTick)
+  src\source\Character\CharSelMainWin.cpp:198:{
+  src\source\Character\CharSelMainWin.cpp:199:    CUIMng& uiManager = CUIMng::Instance();
+  src\source\Character\CharSelMainWin.cpp:200:
+  src\source\Character\CharSelMainWin.cpp:201:    if (m_aBtn[CSMW_BTN_CONNECT].IsClick())
+  src\source\Character\CharSelMainWin.cpp:202:    {
+  src\source\Character\CharSelMainWin.cpp:203:        ::StartGame();
+  src\source\Character\CharSelMainWin.cpp:204:    }
+  src\source\Character\CharSelMainWin.cpp:205:    else if (m_aBtn[CSMW_BTN_MENU].IsClick())
+  src\source\Character\CharSelMainWin.cpp:206:    {
+  src\source\Character\CharSelMainWin.cpp:207:        uiManager.ShowWin(&uiManager.m_SysMenuWin);
+  src\source\Character\CharSelMainWin.cpp:208:        uiManager.SetSysMenuWinShow(true);
+  src\source\Character\CharSelMainWin.cpp:209:    }
+  src\source\Character\CharSelMainWin.cpp:210:    else if (m_aBtn[CSMW_BTN_CREATE].IsClick())
+  src\source\Character\CharSelMainWin.cpp:211:    {
+> src\source\Character\CharSelMainWin.cpp:212:        uiManager.ShowWin(&uiManager.m_CharMakeWin);
+  src\source\Character\CharSelMainWin.cpp:213:    }
+  src\source\Character\CharSelMainWin.cpp:214:    else if (m_aBtn[CSMW_BTN_DELETE].IsClick())
+  src\source\Character\CharSelMainWin.cpp:215:    {
+  src\source\Character\CharSelMainWin.cpp:216:        DeleteCharacter();
+  src\source\Character\CharSelMainWin.cpp:217:    }
+  src\source\Character\CharSelMainWin.cpp:218:}
+  src\source\Character\CharSelMainWin.cpp:219:
+  src\source\Character\CharSelMainWin.cpp:220:void CCharSelMainWin::RenderControls()
+  src\source\Character\CharSelMainWin.cpp:221:{
+  src\source\Character\CharSelMainWin.cpp:222:    for (auto& sprite : m_asprBack)
+  src\source\Character\CharSelMainWin.cpp:223:        sprite.Render();
+  src\source\Character\CharSelMainWin.cpp:224:
+  src\source\Character\CharSelMainWin.cpp:225:    ::EnableAlphaTest();
+  src\source\Character\CharSelMainWin.cpp:226:    ::glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+  src\source\Character\CharSelMainWin.cpp:227:
+
+
+
+
+========== .\src\source\Network\Server\WSclient.cpp ==========
+
+  src\source\Network\Server\WSclient.cpp:126:
+  src\source\Network\Server\WSclient.cpp:127:MATCH_RESULT	g_wtMatchResult;
+  src\source\Network\Server\WSclient.cpp:128:PMSG_MATCH_TIMEVIEW	g_wtMatchTimeLeft;
+  src\source\Network\Server\WSclient.cpp:129:int g_iGoalEffect = 0;
+  src\source\Network\Server\WSclient.cpp:130:
+  src\source\Network\Server\WSclient.cpp:131:CROWN_SWITCH_INFO* Switch_Info = nullptr;
+  src\source\Network\Server\WSclient.cpp:132:
+  src\source\Network\Server\WSclient.cpp:133:int     HeroKey;
+> src\source\Network\Server\WSclient.cpp:134:int     CurrentProtocolState;
+  src\source\Network\Server\WSclient.cpp:135:
+  src\source\Network\Server\WSclient.cpp:136:int DirTable[16] = { -1,-1,  0,-1,  1,-1,  1,0,  1,1,  0,1,  -1,1,  -1,0 };
+  src\source\Network\Server\WSclient.cpp:137:
+  src\source\Network\Server\WSclient.cpp:138:wchar_t    Password[MAX_USERNAME_SIZE + 1];
+  src\source\Network\Server\WSclient.cpp:139:wchar_t    QuestionID[MAX_USERNAME_SIZE + 1];
+  src\source\Network\Server\WSclient.cpp:140:wchar_t    Question[31];
+  src\source\Network\Server\WSclient.cpp:141:
+  src\source\Network\Server\WSclient.cpp:142:#define FIRST_CROWN_SWITCH_NUMBER	322
+  src\source\Network\Server\WSclient.cpp:143:
+  src\source\Network\Server\WSclient.cpp:144:void AddDebugText(const unsigned char* Buffer, int Size)
+  src\source\Network\Server\WSclient.cpp:145:{
+  src\source\Network\Server\WSclient.cpp:146:    if (DebugTextCount > MAX_DEBUG_MAX - 1)
+  src\source\Network\Server\WSclient.cpp:147:    {
+  src\source\Network\Server\WSclient.cpp:148:        DebugTextCount = MAX_DEBUG_MAX - 1;
+  src\source\Network\Server\WSclient.cpp:149:        for (int i = 1; i < MAX_DEBUG_MAX; i++)
+  src\source\Network\Server\WSclient.cpp:554:        case 0x01:
+  src\source\Network\Server\WSclient.cpp:555:            // Auto-reconnect logs in on its own and keeps its dialog on top, so
+  src\source\Network\Server\WSclient.cpp:556:            // don't surface the manual login window underneath it.
+  src\source\Network\Server\WSclient.cpp:557:            if (!ReconnectManager::Instance().IsActive())
+  src\source\Network\Server\WSclient.cpp:558:            {
+  src\source\Network\Server\WSclient.cpp:559:                rUIMng.ShowWin(&rUIMng.m_LoginWin);
+  src\source\Network\Server\WSclient.cpp:560:            }
+  src\source\Network\Server\WSclient.cpp:561:            HeroKey = ((int)(Data2->NumberH) << 8) + Data2->NumberL;
+> src\source\Network\Server\WSclient.cpp:562:            CurrentProtocolState = RECEIVE_JOIN_SERVER_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:563:            break;
+  src\source\Network\Server\WSclient.cpp:564:
+  src\source\Network\Server\WSclient.cpp:565:        default:
+  src\source\Network\Server\WSclient.cpp:566:            g_ErrorReport.Write(L"Connecting error. ");
+  src\source\Network\Server\WSclient.cpp:567:            g_ErrorReport.WriteCurrentTime();
+  src\source\Network\Server\WSclient.cpp:568:            rUIMng.PopUpMsgWin(MESSAGE_SERVER_LOST);
+  src\source\Network\Server\WSclient.cpp:569:            break;
+  src\source\Network\Server\WSclient.cpp:570:        }
+  src\source\Network\Server\WSclient.cpp:571:
+  src\source\Network\Server\WSclient.cpp:572:        u_int64 received = 0;
+  src\source\Network\Server\WSclient.cpp:573:        u_int64 actual = 0;
+  src\source\Network\Server\WSclient.cpp:574:        for (int i = 0; i < SIZE_PROTOCOLVERSION; ++i)
+  src\source\Network\Server\WSclient.cpp:575:        {
+  src\source\Network\Server\WSclient.cpp:576:            received |= Data2->Version[i];
+  src\source\Network\Server\WSclient.cpp:577:            received <<= 8;
+  src\source\Network\Server\WSclient.cpp:603:}
+  src\source\Network\Server\WSclient.cpp:604:
+  src\source\Network\Server\WSclient.cpp:605:void ReceiveConfirmPassword(const BYTE* ReceiveBuffer)
+  src\source\Network\Server\WSclient.cpp:606:{
+  src\source\Network\Server\WSclient.cpp:607:    auto Data = (LPPRECEIVE_CONFIRM_PASSWORD)ReceiveBuffer;
+  src\source\Network\Server\WSclient.cpp:608:    switch (Data->Result)
+  src\source\Network\Server\WSclient.cpp:609:    {
+  src\source\Network\Server\WSclient.cpp:610:    case 0:
+> src\source\Network\Server\WSclient.cpp:611:        CurrentProtocolState = RECEIVE_CONFIRM_PASSWORD_FAIL_ID;
+  src\source\Network\Server\WSclient.cpp:612:        break;
+  src\source\Network\Server\WSclient.cpp:613:    case 1:
+  src\source\Network\Server\WSclient.cpp:614:        BuxConvert((BYTE*)Data->Question, sizeof(Data->Question));
+  src\source\Network\Server\WSclient.cpp:615:        CMultiLanguage::ConvertFromUtf8(Question, Data->Question, sizeof Data->Question);
+> src\source\Network\Server\WSclient.cpp:616:        CurrentProtocolState = RECEIVE_CONFIRM_PASSWORD_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:617:        break;
+  src\source\Network\Server\WSclient.cpp:618:    }
+  src\source\Network\Server\WSclient.cpp:619:}
+  src\source\Network\Server\WSclient.cpp:620:
+  src\source\Network\Server\WSclient.cpp:621:void ReceiveConfirmPassword2(const std::span<const BYTE> ReceiveBuffer)
+  src\source\Network\Server\WSclient.cpp:622:{
+  src\source\Network\Server\WSclient.cpp:623:    auto Data = safe_cast<PRECEIVE_CONFIRM_PASSWORD2>(ReceiveBuffer);
+  src\source\Network\Server\WSclient.cpp:624:    if (Data == nullptr)
+  src\source\Network\Server\WSclient.cpp:625:    {
+  src\source\Network\Server\WSclient.cpp:626:        assert(false);
+  src\source\Network\Server\WSclient.cpp:627:        return;
+  src\source\Network\Server\WSclient.cpp:628:    }
+  src\source\Network\Server\WSclient.cpp:629:
+  src\source\Network\Server\WSclient.cpp:630:    switch (Data->Result)
+  src\source\Network\Server\WSclient.cpp:631:    {
+  src\source\Network\Server\WSclient.cpp:632:    case 1:
+  src\source\Network\Server\WSclient.cpp:633:        BuxConvert((BYTE*)Data->Password, sizeof(Data->Password));
+  src\source\Network\Server\WSclient.cpp:634:        CMultiLanguage::ConvertFromUtf8(Password, Data->Password, sizeof Data->Password);
+> src\source\Network\Server\WSclient.cpp:635:        CurrentProtocolState = RECEIVE_CONFIRM_PASSWORD2_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:636:        break;
+  src\source\Network\Server\WSclient.cpp:637:    case 0:
+> src\source\Network\Server\WSclient.cpp:638:        CurrentProtocolState = RECEIVE_CONFIRM_PASSWORD2_FAIL_ID;
+  src\source\Network\Server\WSclient.cpp:639:        break;
+  src\source\Network\Server\WSclient.cpp:640:    case 2:
+> src\source\Network\Server\WSclient.cpp:641:        CurrentProtocolState = RECEIVE_CONFIRM_PASSWORD2_FAIL_ANSWER;
+  src\source\Network\Server\WSclient.cpp:642:        break;
+  src\source\Network\Server\WSclient.cpp:643:    case 3:
+> src\source\Network\Server\WSclient.cpp:644:        CurrentProtocolState = RECEIVE_CONFIRM_PASSWORD2_FAIL_RESIDENT;
+  src\source\Network\Server\WSclient.cpp:645:        break;
+  src\source\Network\Server\WSclient.cpp:646:    }
+  src\source\Network\Server\WSclient.cpp:647:}
+  src\source\Network\Server\WSclient.cpp:648:
+  src\source\Network\Server\WSclient.cpp:649:void ReceiveChangePassword(const BYTE* ReceiveBuffer)
+  src\source\Network\Server\WSclient.cpp:650:{
+  src\source\Network\Server\WSclient.cpp:651:    auto Data = (LPPHEADER_DEFAULT_SUBCODE)ReceiveBuffer;
+  src\source\Network\Server\WSclient.cpp:652:    switch (Data->Value)
+  src\source\Network\Server\WSclient.cpp:653:    {
+  src\source\Network\Server\WSclient.cpp:654:    case 1:
+> src\source\Network\Server\WSclient.cpp:655:        CurrentProtocolState = RECEIVE_CHANGE_PASSWORD_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:656:        break;
+  src\source\Network\Server\WSclient.cpp:657:    case 0:
+> src\source\Network\Server\WSclient.cpp:658:        CurrentProtocolState = RECEIVE_CHANGE_PASSWORD_FAIL_ID;
+  src\source\Network\Server\WSclient.cpp:659:        break;
+  src\source\Network\Server\WSclient.cpp:660:    case 2:
+> src\source\Network\Server\WSclient.cpp:661:        CurrentProtocolState = RECEIVE_CHANGE_PASSWORD_FAIL_RESIDENT;
+  src\source\Network\Server\WSclient.cpp:662:        break;
+  src\source\Network\Server\WSclient.cpp:663:    case 3:
+> src\source\Network\Server\WSclient.cpp:664:        CurrentProtocolState = RECEIVE_CHANGE_PASSWORD_FAIL_PASSWORD;
+  src\source\Network\Server\WSclient.cpp:665:        break;
+  src\source\Network\Server\WSclient.cpp:666:    }
+  src\source\Network\Server\WSclient.cpp:667:}
+  src\source\Network\Server\WSclient.cpp:668:
+  src\source\Network\Server\WSclient.cpp:669:void ReceiveCharacterListExtended(const BYTE* ReceiveBuffer)
+  src\source\Network\Server\WSclient.cpp:670:{
+  src\source\Network\Server\WSclient.cpp:671:    InitGuildWar();
+  src\source\Network\Server\WSclient.cpp:672:
+  src\source\Network\Server\WSclient.cpp:673:    auto Data = (LPPHEADER_DEFAULT_CHARACTER_LIST)ReceiveBuffer;
+  src\source\Network\Server\WSclient.cpp:674:
+  src\source\Network\Server\WSclient.cpp:675:    int Offset = sizeof(PHEADER_DEFAULT_CHARACTER_LIST);
+  src\source\Network\Server\WSclient.cpp:676:
+  src\source\Network\Server\WSclient.cpp:677:#ifdef _DEBUG
+  src\source\Network\Server\WSclient.cpp:678:    g_ConsoleDebug->Write(MCD_RECEIVE, L"[ReceiveList Count %d Max class %d]", Data->CharacterCount, Data->MaxClass);
+  src\source\Network\Server\WSclient.cpp:679:#else
+  src\source\Network\Server\WSclient.cpp:708:        CMultiLanguage::ConvertFromUtf8(c->ID, Data2->ID, MAX_USERNAME_SIZE);
+  src\source\Network\Server\WSclient.cpp:709:
+  src\source\Network\Server\WSclient.cpp:710:        ReadEquipmentExtended(Data2->Index, Data2->Flags, Data2->Equipment);
+  src\source\Network\Server\WSclient.cpp:711:
+  src\source\Network\Server\WSclient.cpp:712:        c->GuildStatus = Data2->byGuildStatus;
+  src\source\Network\Server\WSclient.cpp:713:        Offset += sizeof(PRECEIVE_CHARACTER_LIST_EXTENDED);
+  src\source\Network\Server\WSclient.cpp:714:    }
+  src\source\Network\Server\WSclient.cpp:715:
+> src\source\Network\Server\WSclient.cpp:716:    CurrentProtocolState = RECEIVE_CHARACTERS_LIST;
+  src\source\Network\Server\WSclient.cpp:717:}
+  src\source\Network\Server\WSclient.cpp:718:
+  src\source\Network\Server\WSclient.cpp:719:CHARACTER_ENABLE g_CharCardEnable;
+  src\source\Network\Server\WSclient.cpp:720:
+  src\source\Network\Server\WSclient.cpp:721:void ReceiveCharacterCard_New(const BYTE* ReceiveBuffer)
+  src\source\Network\Server\WSclient.cpp:722:{
+  src\source\Network\Server\WSclient.cpp:723:    auto Data = (LPPHEADER_CHARACTERCARD)ReceiveBuffer;
+  src\source\Network\Server\WSclient.cpp:724:    g_CharCardEnable.bCharacterEnable[0] = false;
+  src\source\Network\Server\WSclient.cpp:725:    g_CharCardEnable.bCharacterEnable[1] = false;
+  src\source\Network\Server\WSclient.cpp:726:    g_CharCardEnable.bCharacterEnable[2] = false;
+  src\source\Network\Server\WSclient.cpp:727:
+  src\source\Network\Server\WSclient.cpp:728:    if ((Data->CharacterCard & CLASS_DARK_CARD) == CLASS_DARK_CARD)
+  src\source\Network\Server\WSclient.cpp:729:        g_CharCardEnable.bCharacterEnable[0] = true;
+  src\source\Network\Server\WSclient.cpp:730:
+  src\source\Network\Server\WSclient.cpp:731:    if ((Data->CharacterCard & CLASS_DARK_LORD_CARD) == CLASS_DARK_LORD_CARD)
+  src\source\Network\Server\WSclient.cpp:732:        g_CharCardEnable.bCharacterEnable[1] = true;
+  src\source\Network\Server\WSclient.cpp:733:
+  src\source\Network\Server\WSclient.cpp:734:    if ((Data->CharacterCard & CLASS_SUMMONER_CARD) == CLASS_SUMMONER_CARD)
+  src\source\Network\Server\WSclient.cpp:735:        g_CharCardEnable.bCharacterEnable[2] = true;
+  src\source\Network\Server\WSclient.cpp:736:
+  src\source\Network\Server\WSclient.cpp:737:    g_ConsoleDebug->Write(MCD_NORMAL, L"[BOTH MESSAGE] CharacterCard Recv %d = %d %d %d", Data->CharacterCard, g_CharCardEnable.bCharacterEnable[0], g_CharCardEnable.bCharacterEnable[1], 
+g_CharCardEnable.bCharacterEnable[2]);
+  src\source\Network\Server\WSclient.cpp:738:}
+  src\source\Network\Server\WSclient.cpp:739:
+> src\source\Network\Server\WSclient.cpp:740:void ReceiveCreateCharacter(const BYTE* ReceiveBuffer)
+  src\source\Network\Server\WSclient.cpp:741:{
+  src\source\Network\Server\WSclient.cpp:742:    auto Data = (LPPRECEIVE_CREATE_CHARACTER)ReceiveBuffer;
+  src\source\Network\Server\WSclient.cpp:743:    if (Data->Result == 1)
+  src\source\Network\Server\WSclient.cpp:744:    {
+  src\source\Network\Server\WSclient.cpp:745:        float fPos[2] = { 0.0f,0.0f }, fAngle = 0.0f;
+  src\source\Network\Server\WSclient.cpp:746:
+  src\source\Network\Server\WSclient.cpp:747:        switch (Data->Index)
+  src\source\Network\Server\WSclient.cpp:748:        {
+  src\source\Network\Server\WSclient.cpp:749:            case 0:	fPos[0] = 8008.0f;	fPos[1] = 18885.0f;	fAngle = 115.0f; break;
+  src\source\Network\Server\WSclient.cpp:750:            case 1:	fPos[0] = 7986.0f;	fPos[1] = 19145.0f;	fAngle = 90.0f; break;
+  src\source\Network\Server\WSclient.cpp:751:            case 2:	fPos[0] = 8046.0f;	fPos[1] = 19400.0f;	fAngle = 75.0f; break;
+  src\source\Network\Server\WSclient.cpp:752:            case 3:	fPos[0] = 8133.0f;	fPos[1] = 19645.0f;	fAngle = 60.0f; break;
+  src\source\Network\Server\WSclient.cpp:753:            case 4:	fPos[0] = 8282.0f;	fPos[1] = 19845.0f;	fAngle = 35.0f; break;
+  src\source\Network\Server\WSclient.cpp:754:        }
+  src\source\Network\Server\WSclient.cpp:755:
+  src\source\Network\Server\WSclient.cpp:761:        CharactersClient[Data->Index].Level = Data->Level;
+  src\source\Network\Server\WSclient.cpp:762:        auto serverClass = (SERVER_CLASS_TYPE)(Data->Class >> 3);
+  src\source\Network\Server\WSclient.cpp:763:        auto iClass = gCharacterManager.ChangeServerClassTypeToClientClassType(serverClass);
+  src\source\Network\Server\WSclient.cpp:764:
+  src\source\Network\Server\WSclient.cpp:765:        CharactersClient[Data->Index].Class = iClass;
+  src\source\Network\Server\WSclient.cpp:766:        CharactersClient[Data->Index].SkinIndex = gCharacterManager.GetSkinModelIndex(iClass);
+  src\source\Network\Server\WSclient.cpp:767:        CMultiLanguage::ConvertFromUtf8(CharactersClient[Data->Index].ID, Data->ID, MAX_USERNAME_SIZE);
+  src\source\Network\Server\WSclient.cpp:768:        CharactersClient[Data->Index].ID[MAX_USERNAME_SIZE] = L'\0';
+> src\source\Network\Server\WSclient.cpp:769:        CurrentProtocolState = RECEIVE_CREATE_CHARACTER_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:770:        CUIMng& rUIMng = CUIMng::Instance();
+  src\source\Network\Server\WSclient.cpp:771:        rUIMng.CloseMsgWin();
+  src\source\Network\Server\WSclient.cpp:772:        rUIMng.m_CharSelMainWin.UpdateDisplay();
+  src\source\Network\Server\WSclient.cpp:773:        rUIMng.m_CharInfoBalloonMng.UpdateDisplay();
+  src\source\Network\Server\WSclient.cpp:774:    }
+  src\source\Network\Server\WSclient.cpp:775:    else if (Data->Result == 0)
+  src\source\Network\Server\WSclient.cpp:776:        CUIMng::Instance().PopUpMsgWin(RECEIVE_CREATE_CHARACTER_FAIL);
+  src\source\Network\Server\WSclient.cpp:777:    else if (Data->Result == 2)
+  src\source\Network\Server\WSclient.cpp:778:        CUIMng::Instance().PopUpMsgWin(RECEIVE_CREATE_CHARACTER_FAIL2);
+  src\source\Network\Server\WSclient.cpp:779:
+> src\source\Network\Server\WSclient.cpp:780:    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x01 [ReceiveCreateCharacter]");
+  src\source\Network\Server\WSclient.cpp:781:}
+  src\source\Network\Server\WSclient.cpp:782:
+  src\source\Network\Server\WSclient.cpp:783:void ReceiveDeleteCharacter(const BYTE* ReceiveBuffer)
+  src\source\Network\Server\WSclient.cpp:784:{
+  src\source\Network\Server\WSclient.cpp:785:    auto Data = (LPPHEADER_DEFAULT_SUBCODE)ReceiveBuffer;
+  src\source\Network\Server\WSclient.cpp:786:    switch (Data->Value)
+  src\source\Network\Server\WSclient.cpp:787:    {
+  src\source\Network\Server\WSclient.cpp:788:    case 1:
+  src\source\Network\Server\WSclient.cpp:789:        INT		iKey;
+  src\source\Network\Server\WSclient.cpp:790:        iKey = CharactersClient[SelectedHero].Key;
+  src\source\Network\Server\WSclient.cpp:791:        DeleteCharacter(iKey);
+  src\source\Network\Server\WSclient.cpp:792:        CUIMng::Instance().PopUpMsgWin(MESSAGE_DELETE_CHARACTER_SUCCESS);
+  src\source\Network\Server\WSclient.cpp:793:        break;
+  src\source\Network\Server\WSclient.cpp:794:    case 0:
+  src\source\Network\Server\WSclient.cpp:795:        CUIMng::Instance().PopUpMsgWin(MESSAGE_DELETE_CHARACTER_GUILDWARNING);
+  src\source\Network\Server\WSclient.cpp:906:        AllStopSound();
+  src\source\Network\Server\WSclient.cpp:907:
+  src\source\Network\Server\WSclient.cpp:908:        SEASON3B::CNewUIInventoryCtrl::BackupPickedItem();
+  src\source\Network\Server\WSclient.cpp:909:
+  src\source\Network\Server\WSclient.cpp:910:        ReleaseMainData();
+  src\source\Network\Server\WSclient.cpp:911:        CryWolfMVPInit();
+  src\source\Network\Server\WSclient.cpp:912:
+  src\source\Network\Server\WSclient.cpp:913:        SceneFlag = CHARACTER_SCENE;
+> src\source\Network\Server\WSclient.cpp:914:        CurrentProtocolState = REQUEST_CHARACTERS_LIST;
+  src\source\Network\Server\WSclient.cpp:915:        SocketClient->ToGameServer()->SendRequestCharacterList(g_pMultiLanguage->GetLanguage());
+  src\source\Network\Server\WSclient.cpp:916:
+  src\source\Network\Server\WSclient.cpp:917:        g_sceneInit.ResetForDisconnect();
+> src\source\Network\Server\WSclient.cpp:918:        CurrentProtocolState = REQUEST_JOIN_SERVER;
+  src\source\Network\Server\WSclient.cpp:919:        InitGame();
+  src\source\Network\Server\WSclient.cpp:920:        break;
+  src\source\Network\Server\WSclient.cpp:921:    case 2:
+  src\source\Network\Server\WSclient.cpp:922:        if (SceneFlag == MAIN_SCENE)
+  src\source\Network\Server\WSclient.cpp:923:        {
+  src\source\Network\Server\WSclient.cpp:924:            CryWolfMVPInit();
+  src\source\Network\Server\WSclient.cpp:925:            StopMusic();
+  src\source\Network\Server\WSclient.cpp:926:            AllStopSound();
+  src\source\Network\Server\WSclient.cpp:927:            SEASON3B::CNewUIInventoryCtrl::BackupPickedItem();
+  src\source\Network\Server\WSclient.cpp:928:            ReleaseMainData();
+  src\source\Network\Server\WSclient.cpp:929:        }
+  src\source\Network\Server\WSclient.cpp:930:
+  src\source\Network\Server\WSclient.cpp:931:        g_GuildCache.Reset();
+  src\source\Network\Server\WSclient.cpp:932:        memset(GuildMark[MARK_EDIT].Mark, 0, sizeof(GuildMark[MARK_EDIT].Mark));
+  src\source\Network\Server\WSclient.cpp:933:        memset(GuildMark[MARK_EDIT].GuildName, 0, sizeof(GuildMark[MARK_EDIT].GuildName));
+  src\source\Network\Server\WSclient.cpp:938:            SocketClient->Close();
+  src\source\Network\Server\WSclient.cpp:939:            g_bGameServerConnected = false;
+  src\source\Network\Server\WSclient.cpp:940:        }
+  src\source\Network\Server\WSclient.cpp:941:
+  src\source\Network\Server\WSclient.cpp:942:        ReleaseCharacterSceneData();
+  src\source\Network\Server\WSclient.cpp:943:        SceneFlag = LOG_IN_SCENE;
+  src\source\Network\Server\WSclient.cpp:944:
+  src\source\Network\Server\WSclient.cpp:945:        g_sceneInit.ResetForDisconnect();
+> src\source\Network\Server\WSclient.cpp:946:        CurrentProtocolState = REQUEST_JOIN_SERVER;
+  src\source\Network\Server\WSclient.cpp:947:
+  src\source\Network\Server\WSclient.cpp:948:        LogIn = 0;
+  src\source\Network\Server\WSclient.cpp:949:        g_csMapServer.Init();
+  src\source\Network\Server\WSclient.cpp:950:        InitGame();
+  src\source\Network\Server\WSclient.cpp:951:        break;
+  src\source\Network\Server\WSclient.cpp:952:    }
+  src\source\Network\Server\WSclient.cpp:953:
+  src\source\Network\Server\WSclient.cpp:954:    g_pWindowMgr->Reset();
+  src\source\Network\Server\WSclient.cpp:955:    g_pFriendList->ClearFriendList();
+  src\source\Network\Server\WSclient.cpp:956:    g_pLetterList->ClearLetterList();
+  src\source\Network\Server\WSclient.cpp:957:
+  src\source\Network\Server\WSclient.cpp:958:    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x02 [ReceiveServerList(%d)]", Data->Value);
+  src\source\Network\Server\WSclient.cpp:959:
+  src\source\Network\Server\WSclient.cpp:960:    return (TRUE);
+  src\source\Network\Server\WSclient.cpp:961:}
+  src\source\Network\Server\WSclient.cpp:988:
+  src\source\Network\Server\WSclient.cpp:989:    // Drop packets received for the session we just tore down so they are not
+  src\source\Network\Server\WSclient.cpp:990:    // processed against the freed world data on the next frame.
+  src\source\Network\Server\WSclient.cpp:991:    Network::IncomingPacketQueue::Instance().Clear();
+  src\source\Network\Server\WSclient.cpp:992:
+  src\source\Network\Server\WSclient.cpp:993:    ReleaseCharacterSceneData();
+  src\source\Network\Server\WSclient.cpp:994:    SceneFlag = LOG_IN_SCENE;
+  src\source\Network\Server\WSclient.cpp:995:    g_sceneInit.ResetForDisconnect();
+> src\source\Network\Server\WSclient.cpp:996:    CurrentProtocolState = REQUEST_JOIN_SERVER;
+  src\source\Network\Server\WSclient.cpp:997:    LogIn = 0;
+  src\source\Network\Server\WSclient.cpp:998:    g_csMapServer.Init();
+  src\source\Network\Server\WSclient.cpp:999:    InitGame();
+  src\source\Network\Server\WSclient.cpp:1000:
+  src\source\Network\Server\WSclient.cpp:1001:    g_pWindowMgr->Reset();
+  src\source\Network\Server\WSclient.cpp:1002:    g_pFriendList->ClearFriendList();
+  src\source\Network\Server\WSclient.cpp:1003:    g_pLetterList->ClearLetterList();
+  src\source\Network\Server\WSclient.cpp:1004:}
+  src\source\Network\Server\WSclient.cpp:1005:
+  src\source\Network\Server\WSclient.cpp:1006:int HeroIndex;
+  src\source\Network\Server\WSclient.cpp:1007:
+  src\source\Network\Server\WSclient.cpp:1008:void LogSafeCastSizeMismatch(const char* packet_type, std::size_t received, std::size_t expected)
+  src\source\Network\Server\WSclient.cpp:1009:{
+  src\source\Network\Server\WSclient.cpp:1010:    // %u + cast (instead of %zu) keeps the format compatible with older msvcrt
+  src\source\Network\Server\WSclient.cpp:1011:    // builds where vswprintf does not recognise C99 length modifiers. Packet
+  src\source\Network\Server\WSclient.cpp:1067:
+  src\source\Network\Server\WSclient.cpp:1068:    if (gMapManager.WorldActive == WD_34CRYWOLF_1ST)
+  src\source\Network\Server\WSclient.cpp:1069:    {
+  src\source\Network\Server\WSclient.cpp:1070:        SocketClient->ToGameServer()->SendCrywolfInfoRequest();
+  src\source\Network\Server\WSclient.cpp:1071:    }
+  src\source\Network\Server\WSclient.cpp:1072:
+  src\source\Network\Server\WSclient.cpp:1073:    matchEvent::CreateEventMatch(gMapManager.WorldActive);
+  src\source\Network\Server\WSclient.cpp:1074:
+> src\source\Network\Server\WSclient.cpp:1075:    CreateCharacterPointer(c, MODEL_PLAYER, Data->PositionX, Data->PositionY, ((float)Data->Angle - 1.f) * 45.f);
+  src\source\Network\Server\WSclient.cpp:1076:    c->Key = HeroKey;
+  src\source\Network\Server\WSclient.cpp:1077:
+  src\source\Network\Server\WSclient.cpp:1078:    g_ConsoleDebug->Write(MCD_RECEIVE, L"0x03 [ReceiveJoinMapServer] Key: %d Map: %d X: %d Y:%d", c->Key, gMapManager.WorldActive, Data->PositionX, Data->PositionY);
+  src\source\Network\Server\WSclient.cpp:1079:    OBJECT* o = &c->Object;
+  src\source\Network\Server\WSclient.cpp:1080:    c->Class = CharacterAttribute->Class;
+  src\source\Network\Server\WSclient.cpp:1081:    c->SkinIndex = gCharacterManager.GetSkinModelIndex(c->Class);
+  src\source\Network\Server\WSclient.cpp:1082:    c->Skin = 0;
+  src\source\Network\Server\WSclient.cpp:1083:    c->PK = Data->PK;
+  src\source\Network\Server\WSclient.cpp:1084:    c->CtlCode = Data->CtlCode;
+  src\source\Network\Server\WSclient.cpp:1085:
+  src\source\Network\Server\WSclient.cpp:1086:    o->Kind = KIND_PLAYER;
+  src\source\Network\Server\WSclient.cpp:1087:    SetCharacterClass(c);
+  src\source\Network\Server\WSclient.cpp:1088:
+  src\source\Network\Server\WSclient.cpp:1089:    Hero = c;
+  src\source\Network\Server\WSclient.cpp:1090:
+  src\source\Network\Server\WSclient.cpp:1094:    for (auto & i : CharacterMachine->Equipment)
+  src\source\Network\Server\WSclient.cpp:1095:    {
+  src\source\Network\Server\WSclient.cpp:1096:        i.Type = -1;
+  src\source\Network\Server\WSclient.cpp:1097:        i.Level = 0;
+  src\source\Network\Server\WSclient.cpp:1098:        i.ExcellentFlags = 0;
+  src\source\Network\Server\WSclient.cpp:1099:    }
+  src\source\Network\Server\WSclient.cpp:1100:    
+  src\source\Network\Server\WSclient.cpp:1101:    CreateEffect(BITMAP_MAGIC + 2, o->Position, o->Angle, o->Light, 0, o);
+> src\source\Network\Server\WSclient.cpp:1102:    CurrentProtocolState = RECEIVE_JOIN_MAP_SERVER;
+  src\source\Network\Server\WSclient.cpp:1103:
+  src\source\Network\Server\WSclient.cpp:1104:    LockInputStatus = false;
+  src\source\Network\Server\WSclient.cpp:1105:    Input::IME::CheckStatus(true, 0);
+  src\source\Network\Server\WSclient.cpp:1106:
+  src\source\Network\Server\WSclient.cpp:1107:    LoadingWorld = 30;
+  src\source\Network\Server\WSclient.cpp:1108:    MouseUpdateTime = 0;
+  src\source\Network\Server\WSclient.cpp:1109:    MouseUpdateTimeMax = 6;
+  src\source\Network\Server\WSclient.cpp:1110:
+  src\source\Network\Server\WSclient.cpp:1111:    CreatePetDarkSpirit_Now(Hero);
+  src\source\Network\Server\WSclient.cpp:1112:
+  src\source\Network\Server\WSclient.cpp:1113:    CreateEffect(BITMAP_MAGIC + 2, o->Position, o->Angle, o->Light, 0, o);
+  src\source\Network\Server\WSclient.cpp:1114:    o->Alpha = 0.f;
+  src\source\Network\Server\WSclient.cpp:1115:
+  src\source\Network\Server\WSclient.cpp:1116:    g_pNewUISystem->HideAll();
+  src\source\Network\Server\WSclient.cpp:1117:
+  src\source\Network\Server\WSclient.cpp:1265:
+  src\source\Network\Server\WSclient.cpp:1266:    CHARACTER* c = &CharactersClient[HeroIndex];
+  src\source\Network\Server\WSclient.cpp:1267:
+  src\source\Network\Server\WSclient.cpp:1268:    BYTE BackUpGuildStatus = c->GuildStatus;
+  src\source\Network\Server\WSclient.cpp:1269:    BYTE BackUpGuildType = c->GuildType;
+  src\source\Network\Server\WSclient.cpp:1270:    BYTE BackUpGuildRelationShip = c->GuildRelationShip;
+  src\source\Network\Server\WSclient.cpp:1271:    BYTE byBackupEtcPart = c->EtcPart;
+  src\source\Network\Server\WSclient.cpp:1272:
+> src\source\Network\Server\WSclient.cpp:1273:    CreateCharacterPointer(c, MODEL_PLAYER, Data->PositionX, Data->PositionY, ((float)Data->Angle - 1.f) * 45.f);
+  src\source\Network\Server\WSclient.cpp:1274:    c->Key = HeroKey;
+  src\source\Network\Server\WSclient.cpp:1275:    c->GuildStatus = BackUpGuildStatus;
+  src\source\Network\Server\WSclient.cpp:1276:    c->GuildType = BackUpGuildType;
+  src\source\Network\Server\WSclient.cpp:1277:    c->GuildRelationShip = BackUpGuildRelationShip;
+  src\source\Network\Server\WSclient.cpp:1278:    c->EtcPart = byBackupEtcPart;
+  src\source\Network\Server\WSclient.cpp:1279:
+  src\source\Network\Server\WSclient.cpp:1280:    OBJECT* o = &c->Object;
+  src\source\Network\Server\WSclient.cpp:1281:    c->Class = CharacterAttribute->Class;
+  src\source\Network\Server\WSclient.cpp:1282:    c->Skin = 0;
+  src\source\Network\Server\WSclient.cpp:1283:    c->PK = Temp;
+  src\source\Network\Server\WSclient.cpp:1284:    o->Kind = KIND_PLAYER;
+  src\source\Network\Server\WSclient.cpp:1285:    c->GuildMarkIndex = TempGuild;
+  src\source\Network\Server\WSclient.cpp:1286:    c->SafeZone = true;
+  src\source\Network\Server\WSclient.cpp:1287:    SetCharacterClass(c);
+  src\source\Network\Server\WSclient.cpp:1288:    SetPlayerStop(c);
+  src\source\Network\Server\WSclient.cpp:2524:    //auto EtcPart = CharactersClient[Index].EtcPart;
+  src\source\Network\Server\WSclient.cpp:2525:    //BYTE BackupCtlcode = 0;
+  src\source\Network\Server\WSclient.cpp:2526:    //if (&CharactersClient[Index] == Hero)
+  src\source\Network\Server\WSclient.cpp:2527:    //{
+  src\source\Network\Server\WSclient.cpp:2528:    //    BackupCtlcode = CharactersClient[Index].CtlCode;
+  src\source\Network\Server\WSclient.cpp:2529:    //}
+  src\source\Network\Server\WSclient.cpp:2530:    //}
+  src\source\Network\Server\WSclient.cpp:2531:
+> src\source\Network\Server\WSclient.cpp:2532:    CHARACTER* c = CreateCharacter(Key, MODEL_PLAYER, Data->PositionX, Data->PositionY, 0);
+  src\source\Network\Server\WSclient.cpp:2533:    memset(c->ID, 0, sizeof c->ID);
+  src\source\Network\Server\WSclient.cpp:2534:    CMultiLanguage::ConvertFromUtf8(c->ID, Data->ID, MAX_USERNAME_SIZE);
+  src\source\Network\Server\WSclient.cpp:2535:    OBJECT* o = &c->Object;
+  src\source\Network\Server\WSclient.cpp:2536:    //DeleteCloth(c, o);
+  src\source\Network\Server\WSclient.cpp:2537:    c->Class = gCharacterManager.ChangeServerClassTypeToClientClassType(Data->Class);
+  src\source\Network\Server\WSclient.cpp:2538:    c->SkinIndex = gCharacterManager.GetSkinModelIndex(c->Class);
+  src\source\Network\Server\WSclient.cpp:2539:    c->Skin = 0;
+  src\source\Network\Server\WSclient.cpp:2540:    c->AttackSpeed = Data->AttackSpeed;
+  src\source\Network\Server\WSclient.cpp:2541:    c->MagicSpeed = Data->MagicSpeed;
+  src\source\Network\Server\WSclient.cpp:2542:    c->PK = Data->RotationAndHeroState & 0xf;
+  src\source\Network\Server\WSclient.cpp:2543:    c->Object.Angle[2] = ((float)(Data->RotationAndHeroState >> 4) - 1.f) * 45.f;
+  src\source\Network\Server\WSclient.cpp:2544:    o->Kind = KIND_PLAYER;
+  src\source\Network\Server\WSclient.cpp:2545:    o->Type = MODEL_PLAYER;
+  src\source\Network\Server\WSclient.cpp:2546:    c->PositionX = Data->PositionX;
+  src\source\Network\Server\WSclient.cpp:2547:    c->PositionY = Data->PositionY;
+  src\source\Network\Server\WSclient.cpp:11665:
+  src\source\Network\Server\WSclient.cpp:11666:        WORD Key = ((WORD)(pData2->m_byKeyH) << 8) + pData2->m_byKeyL;
+  src\source\Network\Server\WSclient.cpp:11667:        Key &= 0x7FFF;
+  src\source\Network\Server\WSclient.cpp:11668:
+  src\source\Network\Server\WSclient.cpp:11669:        switch (pData2->m_byObjType)
+  src\source\Network\Server\WSclient.cpp:11670:        {
+  src\source\Network\Server\WSclient.cpp:11671:        case 1:
+  src\source\Network\Server\WSclient.cpp:11672:        {
+> src\source\Network\Server\WSclient.cpp:11673:            CHARACTER* c = CreateCharacter(Key, MODEL_PLAYER, pData2->m_byPosX, pData2->m_byPosY, 0);
+  src\source\Network\Server\WSclient.cpp:11674:            OBJECT* o = &c->Object;
+  src\source\Network\Server\WSclient.cpp:11675:
+  src\source\Network\Server\WSclient.cpp:11676:            c->Class = gCharacterManager.ChangeServerClassTypeToClientClassType((SERVER_CLASS_TYPE)pData2->m_byTypeH);
+  src\source\Network\Server\WSclient.cpp:11677:            c->SkinIndex = gCharacterManager.GetSkinModelIndex(c->Class);
+  src\source\Network\Server\WSclient.cpp:11678:            c->Skin = 0;
+  src\source\Network\Server\WSclient.cpp:11679:            c->PK = 0;
+  src\source\Network\Server\WSclient.cpp:11680:            o->Kind = KIND_TMP;
+  src\source\Network\Server\WSclient.cpp:11681:
+  src\source\Network\Server\WSclient.cpp:11682:            for (int j = 0; j < pData2->s_BuffCount; ++j)
+  src\source\Network\Server\WSclient.cpp:11683:            {
+  src\source\Network\Server\WSclient.cpp:11684:                RegisterBuff(static_cast<eBuffState>(pData2->s_BuffEffectState[j]), o);
+  src\source\Network\Server\WSclient.cpp:11685:            }
+  src\source\Network\Server\WSclient.cpp:11686:
+  src\source\Network\Server\WSclient.cpp:11687:            c->PositionX = pData2->m_byPosX;
+  src\source\Network\Server\WSclient.cpp:11688:            c->PositionY = pData2->m_byPosY;
+  src\source\Network\Server\WSclient.cpp:13176:        case 0x00: //receive join server
+  src\source\Network\Server\WSclient.cpp:13177:            ReceiveJoinServer(ReceiveBuffer);
+  src\source\Network\Server\WSclient.cpp:13178:            break;
+  src\source\Network\Server\WSclient.cpp:13179:        case 0x01: //receive log in
+  src\source\Network\Server\WSclient.cpp:13180:            //AddDebugText(ReceiveBuffer,Size);
+  src\source\Network\Server\WSclient.cpp:13181:            switch (Data->Value)
+  src\source\Network\Server\WSclient.cpp:13182:            {
+  src\source\Network\Server\WSclient.cpp:13183:            case 0x20:
+> src\source\Network\Server\WSclient.cpp:13184:                CurrentProtocolState = RECEIVE_LOG_IN_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:13185:                LogIn = 2;
+  src\source\Network\Server\WSclient.cpp:13186:                CheckHack();
+  src\source\Network\Server\WSclient.cpp:13187:                break;
+  src\source\Network\Server\WSclient.cpp:13188:            case 0x00:
+  src\source\Network\Server\WSclient.cpp:13189:                CUIMng::Instance().PopUpMsgWin(RECEIVE_LOG_IN_FAIL_PASSWORD);
+  src\source\Network\Server\WSclient.cpp:13190:                break;
+  src\source\Network\Server\WSclient.cpp:13191:            case 0x01:
+> src\source\Network\Server\WSclient.cpp:13192:                CurrentProtocolState = RECEIVE_LOG_IN_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:13193:                LogIn = 2;
+  src\source\Network\Server\WSclient.cpp:13194:                CheckHack();
+  src\source\Network\Server\WSclient.cpp:13195:                break;
+  src\source\Network\Server\WSclient.cpp:13196:            case 0x02:
+  src\source\Network\Server\WSclient.cpp:13197:                CUIMng::Instance().PopUpMsgWin(RECEIVE_LOG_IN_FAIL_ID);
+  src\source\Network\Server\WSclient.cpp:13198:                break;
+  src\source\Network\Server\WSclient.cpp:13199:            case 0x03:
+  src\source\Network\Server\WSclient.cpp:13200:                CUIMng::Instance().PopUpMsgWin(RECEIVE_LOG_IN_FAIL_ID_CONNECTED);
+  src\source\Network\Server\WSclient.cpp:13201:                break;
+  src\source\Network\Server\WSclient.cpp:13202:            case 0x04:
+  src\source\Network\Server\WSclient.cpp:13203:                CUIMng::Instance().PopUpMsgWin(RECEIVE_LOG_IN_FAIL_SERVER_BUSY);
+  src\source\Network\Server\WSclient.cpp:13204:                break;
+  src\source\Network\Server\WSclient.cpp:13205:            case 0x05:
+  src\source\Network\Server\WSclient.cpp:13206:                CUIMng::Instance().PopUpMsgWin(RECEIVE_LOG_IN_FAIL_ID_BLOCK);
+  src\source\Network\Server\WSclient.cpp:13207:                break;
+  src\source\Network\Server\WSclient.cpp:13256:            {
+  src\source\Network\Server\WSclient.cpp:13257:                //return ( FALSE);
+  src\source\Network\Server\WSclient.cpp:13258:            }
+  src\source\Network\Server\WSclient.cpp:13259:            break;
+  src\source\Network\Server\WSclient.cpp:13260:        case 0x12: //0x02 receive create account
+  src\source\Network\Server\WSclient.cpp:13261:            switch (Data->Value)
+  src\source\Network\Server\WSclient.cpp:13262:            {
+  src\source\Network\Server\WSclient.cpp:13263:            case 0x00:
+> src\source\Network\Server\WSclient.cpp:13264:                CurrentProtocolState = RECEIVE_CREATE_ACCOUNT_FAIL_ID;
+  src\source\Network\Server\WSclient.cpp:13265:                break;
+  src\source\Network\Server\WSclient.cpp:13266:            case 0x01:
+> src\source\Network\Server\WSclient.cpp:13267:                CurrentProtocolState = RECEIVE_CREATE_ACCOUNT_SUCCESS;
+  src\source\Network\Server\WSclient.cpp:13268:                break;
+  src\source\Network\Server\WSclient.cpp:13269:            case 0x02:
+> src\source\Network\Server\WSclient.cpp:13270:                CurrentProtocolState = RECEIVE_CREATE_ACCOUNT_FAIL_RESIDENT;
+  src\source\Network\Server\WSclient.cpp:13271:                break;
+  src\source\Network\Server\WSclient.cpp:13272:            }
+  src\source\Network\Server\WSclient.cpp:13273:            break;
+  src\source\Network\Server\WSclient.cpp:13274:        case 0x03: //receive confirm password
+  src\source\Network\Server\WSclient.cpp:13275:            //AddDebugText(ReceiveBuffer,Size);
+  src\source\Network\Server\WSclient.cpp:13276:            ReceiveConfirmPassword(ReceiveBuffer);
+  src\source\Network\Server\WSclient.cpp:13277:            break;
+  src\source\Network\Server\WSclient.cpp:13278:        case 0x04: //receive confirm password
+  src\source\Network\Server\WSclient.cpp:13279:            //AddDebugText(ReceiveBuffer,Size);
+  src\source\Network\Server\WSclient.cpp:13280:            ReceiveConfirmPassword2(received_span);
+  src\source\Network\Server\WSclient.cpp:13281:            break;
+  src\source\Network\Server\WSclient.cpp:13282:        case 0x05: //receive change password
+  src\source\Network\Server\WSclient.cpp:13283:            ReceiveChangePassword(ReceiveBuffer);
+  src\source\Network\Server\WSclient.cpp:13284:            break;
+  src\source\Network\Server\WSclient.cpp:13285:        }
+  src\source\Network\Server\WSclient.cpp:13302:        g_ConsoleDebug->Write(MCD_RECEIVE, L"Recv [0xF3][0x%02x]", subcode);
+  src\source\Network\Server\WSclient.cpp:13303:
+  src\source\Network\Server\WSclient.cpp:13304:        switch (subcode)
+  src\source\Network\Server\WSclient.cpp:13305:        {
+  src\source\Network\Server\WSclient.cpp:13306:        case 0x00: //receive characters list
+  src\source\Network\Server\WSclient.cpp:13307:            ReceiveCharacterListExtended(ReceiveBuffer);
+  src\source\Network\Server\WSclient.cpp:13308:            break;
+  src\source\Network\Server\WSclient.cpp:13309:        case 0x01: //receive create character
+> src\source\Network\Server\WSclient.cpp:13310:            ReceiveCreateCharacter(ReceiveBuffer);
+  src\source\Network\Server\WSclient.cpp:13311:            break;
+  src\source\Network\Server\WSclient.cpp:13312:        case 0x02: //receive delete character
+  src\source\Network\Server\WSclient.cpp:13313:            ReceiveDeleteCharacter(ReceiveBuffer);
+  src\source\Network\Server\WSclient.cpp:13314:            break;
+  src\source\Network\Server\WSclient.cpp:13315:        case 0x03: //receive join map server
+  src\source\Network\Server\WSclient.cpp:13316:            if (!ReceiveJoinMapServer(received_span))
+  src\source\Network\Server\WSclient.cpp:13317:            {
+  src\source\Network\Server\WSclient.cpp:13318:                // safe_cast logged the size mismatch; reiterate the user-visible
+  src\source\Network\Server\WSclient.cpp:13319:                // symptom so the cause is obvious in the console.
+  src\source\Network\Server\WSclient.cpp:13320:                g_ConsoleDebug->Write(MCD_ERROR,
+  src\source\Network\Server\WSclient.cpp:13321:                    L"[ReceiveJoinMapServer] dropped -- protocol state stays REQUEST_JOIN_MAP_SERVER, "
+  src\source\Network\Server\WSclient.cpp:13322:                    L"main render will not be enabled (loading screen will appear frozen).");
+  src\source\Network\Server\WSclient.cpp:13323:                //return ( FALSE);
+  src\source\Network\Server\WSclient.cpp:13324:            }
+  src\source\Network\Server\WSclient.cpp:13325:            break;
+
+
+
+
+========== .\src\source\Scenes\CharacterScene.cpp ==========
+
+  src\source\Scenes\CharacterScene.cpp:77:
+  src\source\Scenes\CharacterScene.cpp:78:            ::ReleaseCharacterSceneData();
+  src\source\Scenes\CharacterScene.cpp:79:            InitLoading = false;
+  src\source\Scenes\CharacterScene.cpp:80:            SceneFlag = LOADING_SCENE;
+  src\source\Scenes\CharacterScene.cpp:81:        }
+  src\source\Scenes\CharacterScene.cpp:82:    }
+  src\source\Scenes\CharacterScene.cpp:83:}
+  src\source\Scenes\CharacterScene.cpp:84:
+> src\source\Scenes\CharacterScene.cpp:85:void CreateCharacterScene()
+  src\source\Scenes\CharacterScene.cpp:86:{
+  src\source\Scenes\CharacterScene.cpp:87:    g_pNewUIMng->ResetActiveUIObj();
+  src\source\Scenes\CharacterScene.cpp:88:
+  src\source\Scenes\CharacterScene.cpp:89:    EnableMainRender = true;
+  src\source\Scenes\CharacterScene.cpp:90:    MouseOnWindow = false;
+  src\source\Scenes\CharacterScene.cpp:91:    ErrorMessage = 0;
+  src\source\Scenes\CharacterScene.cpp:92:
+  src\source\Scenes\CharacterScene.cpp:93:    gMapManager.WorldActive = WD_74NEW_CHARACTER_SCENE;
+  src\source\Scenes\CharacterScene.cpp:94:
+  src\source\Scenes\CharacterScene.cpp:95:    gMapManager.LoadWorld(gMapManager.WorldActive);
+  src\source\Scenes\CharacterScene.cpp:96:    OpenCharacterSceneData();
+  src\source\Scenes\CharacterScene.cpp:97:
+> src\source\Scenes\CharacterScene.cpp:98:    CreateCharacterPointer(&CharacterView, MODEL_FACE + 1, 0, 0);
+  src\source\Scenes\CharacterScene.cpp:99:    CharacterView.Class = CLASS_KNIGHT;
+  src\source\Scenes\CharacterScene.cpp:100:    CharacterView.SkinIndex = gCharacterManager.GetSkinModelIndex(CLASS_KNIGHT);
+  src\source\Scenes\CharacterScene.cpp:101:    CharacterView.Object.Kind = 0;
+  src\source\Scenes\CharacterScene.cpp:102:
+  src\source\Scenes\CharacterScene.cpp:103:    SelectedHero = -1;
+> src\source\Scenes\CharacterScene.cpp:104:    CUIMng::Instance().CreateCharacterScene();
+  src\source\Scenes\CharacterScene.cpp:105:
+  src\source\Scenes\CharacterScene.cpp:106:    ClearInventory();
+  src\source\Scenes\CharacterScene.cpp:107:    CharacterAttribute->SkillNumber = 0;
+  src\source\Scenes\CharacterScene.cpp:108:
+  src\source\Scenes\CharacterScene.cpp:109:    for (int i = 0; i < MAX_MAGIC; i++)
+  src\source\Scenes\CharacterScene.cpp:110:        CharacterAttribute->Skill[i] = AT_SKILL_UNDEFINED;
+  src\source\Scenes\CharacterScene.cpp:111:
+  src\source\Scenes\CharacterScene.cpp:112:    for (int i = EQUIPMENT_WEAPON_RIGHT; i < EQUIPMENT_HELPER; i++)
+  src\source\Scenes\CharacterScene.cpp:113:        CharacterMachine->Equipment[i].Level = 0;
+  src\source\Scenes\CharacterScene.cpp:114:
+  src\source\Scenes\CharacterScene.cpp:115:    g_pNewUISystem->HideAll();
+  src\source\Scenes\CharacterScene.cpp:116:
+  src\source\Scenes\CharacterScene.cpp:117:    g_iKeyPadEnable = 0;
+  src\source\Scenes\CharacterScene.cpp:118:    GuildInputEnable = false;
+  src\source\Scenes\CharacterScene.cpp:119:    TabInputEnable = false;
+  src\source\Scenes\CharacterScene.cpp:143:    ImmReleaseContext(g_hWnd, hIMC);
+  src\source\Scenes\CharacterScene.cpp:144:    g_bIMEBlock = TRUE;
+  src\source\Scenes\CharacterScene.cpp:145:
+  src\source\Scenes\CharacterScene.cpp:146:    g_ErrorReport.Write(L"> Character scene init success.\r\n");
+  src\source\Scenes\CharacterScene.cpp:147:}
+  src\source\Scenes\CharacterScene.cpp:148:
+  src\source\Scenes\CharacterScene.cpp:149:void NewMoveCharacterScene()
+  src\source\Scenes\CharacterScene.cpp:150:{
+> src\source\Scenes\CharacterScene.cpp:151:    if (CurrentProtocolState < RECEIVE_CHARACTERS_LIST)
+  src\source\Scenes\CharacterScene.cpp:152:    {
+  src\source\Scenes\CharacterScene.cpp:153:        return;
+  src\source\Scenes\CharacterScene.cpp:154:    }
+  src\source\Scenes\CharacterScene.cpp:155:
+  src\source\Scenes\CharacterScene.cpp:156:    if (!InitCharacterScene)
+  src\source\Scenes\CharacterScene.cpp:157:    {
+  src\source\Scenes\CharacterScene.cpp:158:        InitCharacterScene = true;
+> src\source\Scenes\CharacterScene.cpp:159:        CreateCharacterScene();
+  src\source\Scenes\CharacterScene.cpp:160:    }
+  src\source\Scenes\CharacterScene.cpp:161:    InitTerrainLight();
+  src\source\Scenes\CharacterScene.cpp:162:    MoveObjects();
+  src\source\Scenes\CharacterScene.cpp:163:    MoveMounts();
+  src\source\Scenes\CharacterScene.cpp:164:
+  src\source\Scenes\CharacterScene.cpp:165:    // Update camera BEFORE checking character visibility
+  src\source\Scenes\CharacterScene.cpp:166:    MoveCamera();
+  src\source\Scenes\CharacterScene.cpp:167:
+  src\source\Scenes\CharacterScene.cpp:168:    // Now check character visibility with updated frustum
+  src\source\Scenes\CharacterScene.cpp:169:    MoveCharactersClient();
+  src\source\Scenes\CharacterScene.cpp:170:    MoveCharacterClient(&CharacterView);
+  src\source\Scenes\CharacterScene.cpp:171:
+  src\source\Scenes\CharacterScene.cpp:172:    MoveEffects();
+  src\source\Scenes\CharacterScene.cpp:173:    MoveJoints();
+  src\source\Scenes\CharacterScene.cpp:174:    MoveParticles();
+  src\source\Scenes\CharacterScene.cpp:185:    }
+  src\source\Scenes\CharacterScene.cpp:186:#endif
+  src\source\Scenes\CharacterScene.cpp:187:
+  src\source\Scenes\CharacterScene.cpp:188:    CInput& rInput = CInput::Instance();
+  src\source\Scenes\CharacterScene.cpp:189:    CUIMng& rUIMng = CUIMng::Instance();
+  src\source\Scenes\CharacterScene.cpp:190:
+  src\source\Scenes\CharacterScene.cpp:191:    if (rInput.IsKeyDown(VK_RETURN))
+  src\source\Scenes\CharacterScene.cpp:192:    {
+> src\source\Scenes\CharacterScene.cpp:193:        if (!(rUIMng.m_MsgWin.IsShow() || rUIMng.m_CharMakeWin.IsShow()
+  src\source\Scenes\CharacterScene.cpp:194:            || rUIMng.m_SysMenuWin.IsShow() || rUIMng.m_OptionWin.IsShow())
+  src\source\Scenes\CharacterScene.cpp:195:            && SelectedHero > -1 && SelectedHero < MAX_CHARACTERS_PER_ACCOUNT)
+  src\source\Scenes\CharacterScene.cpp:196:        {
+  src\source\Scenes\CharacterScene.cpp:197:            ::PlayBuffer(SOUND_CLICK01);
+  src\source\Scenes\CharacterScene.cpp:198:
+  src\source\Scenes\CharacterScene.cpp:199:            if (SelectedCharacter >= 0)
+  src\source\Scenes\CharacterScene.cpp:200:                SelectedHero = SelectedCharacter;
+  src\source\Scenes\CharacterScene.cpp:201:
+  src\source\Scenes\CharacterScene.cpp:202:            ::StartGame();
+  src\source\Scenes\CharacterScene.cpp:203:        }
+  src\source\Scenes\CharacterScene.cpp:204:    }
+  src\source\Scenes\CharacterScene.cpp:205:    // ESC menu toggle is handled by CUIMng::Update()
+  src\source\Scenes\CharacterScene.cpp:206:
+  src\source\Scenes\CharacterScene.cpp:207:    if (rUIMng.IsCursorOnUI())
+  src\source\Scenes\CharacterScene.cpp:208:    {
+  src\source\Scenes\CharacterScene.cpp:357:{
+  src\source\Scenes\CharacterScene.cpp:358:    BeginSprite();
+  src\source\Scenes\CharacterScene.cpp:359:    RenderSprites();
+  src\source\Scenes\CharacterScene.cpp:360:    RenderParticles();
+  src\source\Scenes\CharacterScene.cpp:361:    RenderPoints();
+  src\source\Scenes\CharacterScene.cpp:362:    EndSprite();
+  src\source\Scenes\CharacterScene.cpp:363:
+  src\source\Scenes\CharacterScene.cpp:364:    BeginBitmap();
+> src\source\Scenes\CharacterScene.cpp:365:    RenderInfomation();
+  src\source\Scenes\CharacterScene.cpp:366:
+  src\source\Scenes\CharacterScene.cpp:367:#ifdef ENABLE_EDIT
+  src\source\Scenes\CharacterScene.cpp:368:    RenderDebugWindow();
+  src\source\Scenes\CharacterScene.cpp:369:#endif
+  src\source\Scenes\CharacterScene.cpp:370:
+  src\source\Scenes\CharacterScene.cpp:371:    EndBitmap();
+  src\source\Scenes\CharacterScene.cpp:372:}
+  src\source\Scenes\CharacterScene.cpp:373:
+  src\source\Scenes\CharacterScene.cpp:374:/**
+  src\source\Scenes\CharacterScene.cpp:375: * @brief Main rendering function for the character selection scene.
+  src\source\Scenes\CharacterScene.cpp:376: *
+  src\source\Scenes\CharacterScene.cpp:377: * Orchestrates the complete rendering pipeline:
+  src\source\Scenes\CharacterScene.cpp:378: * 1. Viewport setup and character positioning
+  src\source\Scenes\CharacterScene.cpp:379: * 2. Character lighting application
+  src\source\Scenes\CharacterScene.cpp:380: * 3. Character height adjustment
+  src\source\Scenes\CharacterScene.cpp:386: * @return true if rendering succeeded, false if scene not initialized
+  src\source\Scenes\CharacterScene.cpp:387: */
+  src\source\Scenes\CharacterScene.cpp:388:bool NewRenderCharacterScene(HDC hDC)
+  src\source\Scenes\CharacterScene.cpp:389:{
+  src\source\Scenes\CharacterScene.cpp:390:    if (!InitCharacterScene)
+  src\source\Scenes\CharacterScene.cpp:391:    {
+  src\source\Scenes\CharacterScene.cpp:392:        return false;
+  src\source\Scenes\CharacterScene.cpp:393:    }
+> src\source\Scenes\CharacterScene.cpp:394:    if (CurrentProtocolState < RECEIVE_CHARACTERS_LIST)
+  src\source\Scenes\CharacterScene.cpp:395:    {
+  src\source\Scenes\CharacterScene.cpp:396:        return false;
+  src\source\Scenes\CharacterScene.cpp:397:    }
+  src\source\Scenes\CharacterScene.cpp:398:
+  src\source\Scenes\CharacterScene.cpp:399:    FogEnable = true;
+  src\source\Scenes\CharacterScene.cpp:400:
+  src\source\Scenes\CharacterScene.cpp:401:    int width, height;
+  src\source\Scenes\CharacterScene.cpp:402:    SetupCharacterSceneViewport(width, height);
+  src\source\Scenes\CharacterScene.cpp:403:    ApplySelectedCharacterLighting();
+  src\source\Scenes\CharacterScene.cpp:404:    RenderCharacterScene3D();
+  src\source\Scenes\CharacterScene.cpp:405:    RenderSelectedCharacterEffects();
+  src\source\Scenes\CharacterScene.cpp:406:
+  src\source\Scenes\CharacterScene.cpp:407:#ifdef _EDITOR
+  src\source\Scenes\CharacterScene.cpp:408:    if (CameraManager::Instance().GetCurrentMode() == CameraMode::FreeFly)
+  src\source\Scenes\CharacterScene.cpp:409:    {
+
+
+
+
+========== .\src\source\Scenes\SceneCommon.cpp ==========
+
+  src\source\Scenes\SceneCommon.cpp:199:        SetMasterVolume(vol);
+  src\source\Scenes\SceneCommon.cpp:200:    }
+  src\source\Scenes\SceneCommon.cpp:201:}
+  src\source\Scenes\SceneCommon.cpp:202:
+  src\source\Scenes\SceneCommon.cpp:203:///////////////////////////////////////////////////////////////////////////////
+  src\source\Scenes\SceneCommon.cpp:204:// Rendering Functions
+  src\source\Scenes\SceneCommon.cpp:205:///////////////////////////////////////////////////////////////////////////////
+  src\source\Scenes\SceneCommon.cpp:206:
+> src\source\Scenes\SceneCommon.cpp:207:// DXP-07d increment 1's shadow-compare diagnostic validated RenderInfomation3D()'s proj/view closed
+  src\source\Scenes\SceneCommon.cpp:208:// form and post-pop GlobalUBO restore across multiple soaks; DXP-08a deleted the diagnostic and the
+> src\source\Scenes\SceneCommon.cpp:209:// FFP matrix-stack calls it was validating (see RenderInfomation3D()'s own comments below).
+  src\source\Scenes\SceneCommon.cpp:210:static float s_PreInfo3DProj[16];
+  src\source\Scenes\SceneCommon.cpp:211:static float s_PreInfo3DView[16];
+  src\source\Scenes\SceneCommon.cpp:212:
+> src\source\Scenes\SceneCommon.cpp:213:void RenderInfomation3D()
+  src\source\Scenes\SceneCommon.cpp:214:{
+  src\source\Scenes\SceneCommon.cpp:215:    bool Success = false;
+  src\source\Scenes\SceneCommon.cpp:216:
+  src\source\Scenes\SceneCommon.cpp:217:    if (((ErrorMessage == MESSAGE_TRADE_CHECK || ErrorMessage == MESSAGE_CHECK) && AskYesOrNo == 1)
+  src\source\Scenes\SceneCommon.cpp:218:        || ErrorMessage == MESSAGE_USE_STATE
+  src\source\Scenes\SceneCommon.cpp:219:        || ErrorMessage == MESSAGE_USE_STATE2)
+  src\source\Scenes\SceneCommon.cpp:220:    {
+  src\source\Scenes\SceneCommon.cpp:221:        Success = true;
+  src\source\Scenes\SceneCommon.cpp:222:    }
+  src\source\Scenes\SceneCommon.cpp:223:
+  src\source\Scenes\SceneCommon.cpp:224:    if (ErrorMessage == MESSAGE_TRADE_CHECK && AskYesOrNo == 5)
+  src\source\Scenes\SceneCommon.cpp:225:    {
+  src\source\Scenes\SceneCommon.cpp:226:        Success = true;
+  src\source\Scenes\SceneCommon.cpp:227:    }
+  src\source\Scenes\SceneCommon.cpp:228:    if (ErrorMessage == MESSAGE_PERSONALSHOP_WARNING)
+  src\source\Scenes\SceneCommon.cpp:307:        // shadow-compare are deleted — GlobalUBO is restored directly from the pre-panel snapshot
+  src\source\Scenes\SceneCommon.cpp:308:        // taken at entry (same shape as DXP-07a's EndBitmap() restore).
+  src\source\Scenes\SceneCommon.cpp:309:        RestoreCameraPerspective();
+  src\source\Scenes\SceneCommon.cpp:310:        GlobalUBO::Instance().SetProj(s_PreInfo3DProj);
+  src\source\Scenes\SceneCommon.cpp:311:        GlobalUBO::Instance().SetView(s_PreInfo3DView);
+  src\source\Scenes\SceneCommon.cpp:312:    }
+  src\source\Scenes\SceneCommon.cpp:313:}
+  src\source\Scenes\SceneCommon.cpp:314:
+> src\source\Scenes\SceneCommon.cpp:315:void RenderInfomation()
+  src\source\Scenes\SceneCommon.cpp:316:{
+  src\source\Scenes\SceneCommon.cpp:317:    UI::Notices::Render();
+  src\source\Scenes\SceneCommon.cpp:318:
+  src\source\Scenes\SceneCommon.cpp:319:    CUIMng::Instance().Render();
+  src\source\Scenes\SceneCommon.cpp:320:
+  src\source\Scenes\SceneCommon.cpp:321:    if (SceneFlag == LOG_IN_SCENE || SceneFlag == CHARACTER_SCENE)
+  src\source\Scenes\SceneCommon.cpp:322:    {
+> src\source\Scenes\SceneCommon.cpp:323:        RenderCursor();
+  src\source\Scenes\SceneCommon.cpp:324:    }
+  src\source\Scenes\SceneCommon.cpp:325:
+> src\source\Scenes\SceneCommon.cpp:326:    RenderInfomation3D();
+  src\source\Scenes\SceneCommon.cpp:327:}
+  src\source\Scenes\SceneCommon.cpp:328:
+  src\source\Scenes\SceneCommon.cpp:329:/**
+  src\source\Scenes\SceneCommon.cpp:330: * @brief Handles item use confirmation dialogs (fruits, consumables).
+  src\source\Scenes\SceneCommon.cpp:331: */
+  src\source\Scenes\SceneCommon.cpp:332:static void SetupItemUseStateMessage(int num, int index, int message)
+  src\source\Scenes\SceneCommon.cpp:333:{
+  src\source\Scenes\SceneCommon.cpp:334:    wchar_t Name[50] = { 0, };
+  src\source\Scenes\SceneCommon.cpp:335:    if (TargetItem.Type == ITEM_FRUITS)
+  src\source\Scenes\SceneCommon.cpp:336:    {
+  src\source\Scenes\SceneCommon.cpp:337:        switch (TargetItem.Level)
+  src\source\Scenes\SceneCommon.cpp:338:        {
+  src\source\Scenes\SceneCommon.cpp:339:        case 0:swprintf_s(Name, 50, L"%ls", I18N::Game::ENG); break;
+  src\source\Scenes\SceneCommon.cpp:340:        case 1:swprintf_s(Name, 50, L"%ls", I18N::Game::STA); break;
+  src\source\Scenes\SceneCommon.cpp:341:        case 2:swprintf_s(Name, 50, L"%ls", I18N::Game::AGI); break;
+
+
+

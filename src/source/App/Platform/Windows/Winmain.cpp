@@ -643,7 +643,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         {
         case VK_RETURN:
         {
-            SetEnterPressed(true);
+            // Keep WM_CHAR as a fallback, but don't turn auto-repeat into
+            // another press edge (bit 30 is the previous-key-state flag).
+            if ((lParam & (1LL << 30)) == 0)
+                SetEnterPressed(true);
         }
         break;
         }
@@ -1176,21 +1179,16 @@ MSG MainLoop()
                     box->OnTextEditing(Utf8ToWide(event.edit.text).c_str());
                 break;
             case SDL_EVENT_KEY_DOWN:
-#ifndef _WIN32
-                // These mirror what WndProc does from Win32 messages, for the
-                // SDL-only input path. On Windows WndProc is still driven (via
-                // SDL_SetWindowsMessageHook), so doing them here too would
-                // double-fire - guard them off there.
-                //
-                // Enter is gated through SetEnterPressed: ScanAsyncKeyState
-                // suppresses a VK_RETURN press unless this fired that frame
-                // (WM_CHAR does it on Windows). Without it Enter never reaches
-                // the game (login submit, chat open).
-                if (event.key.scancode == SDL_SCANCODE_RETURN ||
-                    event.key.scancode == SDL_SCANCODE_KP_ENTER)
+                // Mark Enter from SDL on every platform. On Windows, WM_CHAR
+                // remains a compatibility path, but a key-down event is more
+                // reliable for short taps that end before the next key scan.
+                if (!event.key.repeat &&
+                    (event.key.scancode == SDL_SCANCODE_RETURN ||
+                     event.key.scancode == SDL_SCANCODE_KP_ENTER))
                 {
                     SetEnterPressed(true);
                 }
+#ifndef _WIN32
                 // F10 toggles the camera zoom lock (WM_SYSKEYDOWN on Windows,
                 // where F10 is a reserved system key). Without it the zoom stays
                 // locked and the mouse wheel can never zoom. Edge-triggered.
@@ -1756,7 +1754,7 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine, int nC
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, kCoreVersionAttempts[i].major);
             SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, kCoreVersionAttempts[i].minor);
 
-            g_sdlWindow = SDL_CreateWindow("MU Online", static_cast<int>(WindowWidth), static_cast<int>(WindowHeight), windowFlags);
+            g_sdlWindow = SDL_CreateWindow("Continente MU", static_cast<int>(WindowWidth), static_cast<int>(WindowHeight), windowFlags);
             if (g_sdlWindow)
             {
                 g_sdlGLContext = SDL_GL_CreateContext(g_sdlWindow);
@@ -1781,7 +1779,7 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine, int nC
     {
         // Compatibility profile: unchanged from pre-GLP-08 behavior -- no explicit version
         // request, takes the driver's highest.
-        g_sdlWindow = SDL_CreateWindow("MU Online", static_cast<int>(WindowWidth), static_cast<int>(WindowHeight), windowFlags);
+        g_sdlWindow = SDL_CreateWindow("Continente MU", static_cast<int>(WindowWidth), static_cast<int>(WindowHeight), windowFlags);
         if (g_sdlWindow)
         {
             g_sdlGLContext = SDL_GL_CreateContext(g_sdlWindow);

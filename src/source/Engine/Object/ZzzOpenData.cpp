@@ -295,6 +295,23 @@ void OpenPlayers()
         gLoadData.AccessModel(MODEL_SACRED_BOOTS + i, L"Data\\Player\\", L"BootMale", 60 + i);
     }
 
+    // CONTINENTE MU: Nordic set (kit "The King"), one set per class. The file number is the item index + 1.
+    {
+        const int nordicFiles[] = { 100, 101, 102, 103, 104, 106, 107 };
+        for (const int file : nordicFiles)
+        {
+            const int index = file - 1;
+            gLoadData.AccessModel(MODEL_HELM + index, L"Data\\Player\\", L"HelmMale", file);
+            gLoadData.AccessModel(MODEL_ARMOR + index, L"Data\\Player\\", L"ArmorMale", file);
+            gLoadData.AccessModel(MODEL_PANTS + index, L"Data\\Player\\", L"PantMale", file);
+            if (file != 106) // the Rage Fighter set has no gloves
+            {
+                gLoadData.AccessModel(MODEL_GLOVES + index, L"Data\\Player\\", L"GloveMale", file);
+            }
+            gLoadData.AccessModel(MODEL_BOOTS + index, L"Data\\Player\\", L"BootMale", file);
+        }
+    }
+
     gLoadData.AccessModel(MODEL_PHOENIX_SOUL_HELMET, L"Data\\Player\\", L"HelmMale74", -1);
     gLoadData.AccessModel(MODEL_PHOENIX_SOUL_ARMOR, L"Data\\Player\\", L"ArmorMale74", -1);
     gLoadData.AccessModel(MODEL_PHOENIX_SOUL_PANTS, L"Data\\Player\\", L"PantMale74", -1);
@@ -1118,6 +1135,16 @@ void OpenItems()
     gLoadData.AccessModel(MODEL_FROST_BARRIER, L"Data\\Item\\", L"Shield_20");
     gLoadData.AccessModel(MODEL_GUARDIAN_SHILED, L"Data\\Item\\", L"Shield_21");
 
+    // Kit Nordic (Continente MU): armas, escudo, asa e capa — item numero 99 (asas 199/200)
+    gLoadData.AccessModel(MODEL_SWORD + 99, L"Data\\Item\\", L"Sword", 100);
+    gLoadData.AccessModel(MODEL_AXE + 99, L"Data\\Item\\", L"Axe", 100);
+    gLoadData.AccessModel(MODEL_MACE + 99, L"Data\\Item\\", L"Mace", 100);
+    gLoadData.AccessModel(MODEL_BOW + 99, L"Data\\Item\\", L"Bow", 100);
+    gLoadData.AccessModel(MODEL_STAFF + 99, L"Data\\Item\\", L"Staff", 100);
+    gLoadData.AccessModel(MODEL_SHIELD + 99, L"Data\\Item\\", L"Shield", 100);
+    gLoadData.AccessModel(MODEL_WING + 199, L"Data\\Item\\", L"Wing", 200);
+    gLoadData.AccessModel(MODEL_WING + 200, L"Data\\Item\\", L"Wing", 201);
+
     gLoadData.AccessModel(MODEL_CROSS_SHIELD, L"Data\\Item\\", L"crosssheild");
 
     gLoadData.AccessModel(MODEL_AIR_LYN_BOW, L"Data\\Item\\", L"gamblebow");
@@ -1277,6 +1304,14 @@ void OpenItemTextures()
         gLoadData.OpenTexture(MODEL_WING_OF_STORM + i, L"Item\\");
     }
     gLoadData.OpenTexture(MODEL_CAPE_OF_EMPEROR, L"Item\\");
+    gLoadData.OpenTexture(MODEL_SWORD + 99, L"Item\\");
+    gLoadData.OpenTexture(MODEL_AXE + 99, L"Item\\");
+    gLoadData.OpenTexture(MODEL_MACE + 99, L"Item\\");
+    gLoadData.OpenTexture(MODEL_BOW + 99, L"Item\\");
+    gLoadData.OpenTexture(MODEL_STAFF + 99, L"Item\\");
+    gLoadData.OpenTexture(MODEL_SHIELD + 99, L"Item\\");
+    gLoadData.OpenTexture(MODEL_WING + 199, L"Item\\");
+    gLoadData.OpenTexture(MODEL_WING + 200, L"Item\\");
 
     LoadBitmap(L"Item\\msword01_r.jpg", BITMAP_3RDWING_LAYER, GL_LINEAR, GL_REPEAT);
 
@@ -5087,6 +5122,10 @@ void OpenCharacterSceneData()
     LoadBitmap(L"Interface\\b_connect.tga", BITMAP_LOG_IN + 5);
     LoadBitmap(L"Interface\\b_delete.tga", BITMAP_LOG_IN + 6);
     LoadBitmap(L"Interface\\character_ex.tga", BITMAP_LOG_IN + 7);
+    LoadBitmap(L"Interface\\CharacterSelect_Button.tga", BITMAP_LOG_IN + 8); // linhas da lista (Continente MU)
+    LoadBitmap(L"Interface\\CharSelect_Fundo.tga", BITMAP_LOG_IN + 9);
+    LoadBitmap(L"Interface\\CharSelect_Borda.tga", BITMAP_LOG_IN + 10);
+    LoadBitmap(L"Interface\\CharSelect_Btn.tga", BITMAP_LOG_IN + 15);
     ::LoadBitmap(L"Interface\\server_ex03.tga", BITMAP_LOG_IN + 11, GL_NEAREST, GL_REPEAT);
     ::LoadBitmap(L"Interface\\server_ex01.tga", BITMAP_LOG_IN + 12);
     ::LoadBitmap(L"Interface\\server_ex02.jpg", BITMAP_LOG_IN + 13, GL_NEAREST, GL_REPEAT);
