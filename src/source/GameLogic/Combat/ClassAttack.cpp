@@ -67,6 +67,8 @@ extern DWORD g_dwLatestZoneMoving;
 
 namespace GameLogic::Combat
 {
+bool g_bMoveWhileTwistingSlash = true;
+
 void AttackElf(CHARACTER* c, int Skill, float Distance)
 {
     OBJECT* o = &c->Object;
@@ -605,6 +607,22 @@ void AttackKnight(CHARACTER* c, ActionSkillType Skill, float Distance)
             case AT_SKILL_TWISTING_SLASH_STR:
             case AT_SKILL_TWISTING_SLASH_STR_MG:
             case AT_SKILL_TWISTING_SLASH_MASTERY:
+                if (c == Hero && c->Movement && g_bMoveWhileTwistingSlash)
+                {
+                    // Moving: the spin is cast without stopping the hero. It keeps its path and its heading (the spin hits all around), the server is told the skill
+                    // and nothing else: no "stand here" move, so it goes on seeing the hero walk.
+                    WORD TKey = 0xffff;
+                    if (g_MovementSkill.m_iTarget != -1)
+                    {
+                        TKey = getTargetCharacterKey(c, g_MovementSkill.m_iTarget);
+                    }
+                    SendRequestMagicContinue(Skill, (c->PositionX),
+                        (c->PositionY), (BYTE)(o->Angle[2] / 360.f * 256.f), 0, 0, TKey, 0);
+                    SetAttackSpeed();
+                    SetAction(o, PLAYER_ATTACK_SKILL_WHEEL);
+                    break;
+                }
+
                 o->Angle[2] = CreateAngle2D(o->Position, c->TargetPosition);
                 {
                     BYTE PathX[1];

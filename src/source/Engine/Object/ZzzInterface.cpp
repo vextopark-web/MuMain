@@ -2999,7 +2999,15 @@ void MoveHero()
         }
         else
         {
-            SetPlayerWalk(c);
+            // The spin of the Twisting Slash plays while the hero walks on (see AttackKnight); the walk animation comes back when the spin is nearly over.
+            const bool spinWhileWalking = GameLogic::Combat::g_bMoveWhileTwistingSlash
+                && o->CurrentAction == PLAYER_ATTACK_SKILL_WHEEL
+                && o->AnimationFrame < static_cast<float>(Models[o->Type].Actions[o->CurrentAction].NumAnimationKeys) - 1.5f;
+            if (!spinWhileWalking)
+            {
+                SetPlayerWalk(c);
+            }
+
             if (MovePath(c))
             {
                 c->Movement = false;
